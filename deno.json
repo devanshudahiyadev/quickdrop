@@ -1,0 +1,5 @@
+{
+  "tasks": {
+    "seed:users": "deno run --allow-env --allow-net scripts/seed-users.ts"
+  }
+}
