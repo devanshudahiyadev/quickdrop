@@ -2,6 +2,7 @@
 export const DELIVERY_FEE_CENTS = 399;
 export const TAX_RATE = 0.13;
 export const MAX_QTY = 10;
+export const MAX_LINES = 50;
 export const CURRENCY = "cad";
 
 export interface Product {
@@ -46,6 +47,8 @@ export function computeTotals(items: unknown, products: readonly Product[]): Pri
   if (!Array.isArray(items) || items.length === 0) {
     return fail("invalid_items", "items must be a non-empty list");
   }
+  // Counts the lines as sent, before duplicates are merged.
+  if (items.length > MAX_LINES) return fail("invalid_items", `at most ${MAX_LINES} lines per order`);
 
   // Duplicate lines for one product are merged, in first-seen order.
   const quantities = new Map<string, number>();

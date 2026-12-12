@@ -1,6 +1,6 @@
 // Tests for pricing.ts
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { computeTotals, type Product } from "./pricing.ts";
+import { computeTotals, MAX_LINES, type Product } from "./pricing.ts";
 
 const product = (id: string, name: string, price_cents: number, active = true): Product => ({
   id, name, unit: "1 unit", price_cents, active,
@@ -101,4 +101,24 @@ Deno.test("empty or malformed items are rejected", () => {
   for (const items of [[], null, undefined, "oat", {}, [null], ["oat"], [{ quantity: 1 }], [{ productId: "", quantity: 1 }], [{ productId: 5, quantity: 1 }]]) {
     assertEquals(errorCode(items), "invalid_items");
   }
+});
+
+Deno.test("duplicate product ids merge into one order line", () => {
+  const r = ok([{ productId: "oat", quantity: 2 }, { productId: "oat", quantity: 2 }, { productId: "oat", quantity: 1 }]);
+  assertEquals(r.lines.length, 1);
+  assertEquals(r.lines[0].quantity, 5);
+  assertEquals(r.subtotalCents, 5 * 499);
+});
+
+Deno.test("up to 50 lines are accepted, 51 are rejected", () => {
+  const many: Product[] = Array.from({ length: MAX_LINES + 1 }, (_, i) => product(`p${i}`, `Item ${i}`, 100));
+  const cart = (n: number) => many.slice(0, n).map((p) => ({ productId: p.id, quantity: 1 }));
+  assertEquals(computeTotals(cart(MAX_LINES), many).ok, true);
+  const tooMany = computeTotals(cart(MAX_LINES + 1), many);
+  assert(!tooMany.ok);
+  assertEquals(tooMany.error.code, "invalid_items");
+});
+
+Deno.test("the line cap counts lines as sent, so 51 duplicates are rejected", () => {
+  assertEquals(errorCode(Array.from({ length: MAX_LINES + 1 }, () => ({ productId: "oat", quantity: 1 }))), "invalid_items");
 });
