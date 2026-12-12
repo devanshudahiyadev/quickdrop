@@ -1,0 +1,1 @@
+// decideCancel(order, delivery) - pure

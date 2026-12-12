@@ -1,0 +1,1 @@
+-- Seed products only; users come from scripts/seed-users.ts

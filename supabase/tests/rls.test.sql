@@ -1,0 +1,1 @@
+-- Cross-user reads and writes must fail
