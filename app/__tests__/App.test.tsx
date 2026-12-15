@@ -9,6 +9,10 @@ import App from '@/App';
 jest.mock('react-native-safe-area-context', () =>
   require('react-native-safe-area-context/jest/mock').default,
 );
+jest.mock('@stripe/stripe-react-native', () => ({
+  StripeProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
+jest.mock('react-native-config', () => ({ __esModule: true, default: {} }));
 jest.mock('@react-native-firebase/messaging', () => ({
   getMessaging: jest.fn(),
   getToken: jest.fn().mockResolvedValue('test-token'),
