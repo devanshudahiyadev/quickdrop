@@ -10,6 +10,8 @@ export type DisplayStatus =
   | 'cancelled'
   | 'payment_failed';
 
+export type Role = 'customer' | 'driver';
+
 export type Tone = 'neutral' | 'primary' | 'warning' | 'success' | 'danger';
 
 export type TextFieldKind = 'text' | 'email' | 'password' | 'tel';
