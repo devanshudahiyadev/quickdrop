@@ -15,6 +15,7 @@ export type CustomerTabParamList = {
 export type CustomerStackParamList = {
   Tabs: NavigatorScreenParams<CustomerTabParamList> | undefined;
   OrderDetail: { id: string };
+  Checkout: undefined;
 };
 
 export type DriverTabParamList = {

@@ -38,4 +38,8 @@ test('renders the sign in screen for a signed-out device', async () => {
   });
   const json = JSON.stringify(renderer.toJSON());
   expect(json).toContain('Sign in to QuickDrop');
+  // Unmount so the navigation container's linking timer does not outlive the test
+  await ReactTestRenderer.act(async () => {
+    renderer.unmount();
+  });
 });

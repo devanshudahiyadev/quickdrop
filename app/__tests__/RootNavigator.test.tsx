@@ -34,12 +34,22 @@ jest.mock('@/navigation/SplashScreen', () => {
   return { SplashScreen: () => <T>SPLASH</T> };
 });
 
+const mounted: ReturnType<typeof create>[] = [];
+
+// Unmount every container: each one with deep linking enabled starts a timer that fires after Jest shuts down
+afterEach(async () => {
+  await act(async () => {
+    mounted.splice(0).forEach(renderer => renderer.unmount());
+  });
+});
+
 async function treeFor(status: string, role: string | null) {
   mockSession = { status, profile: role ? { role } : null };
   let renderer!: ReturnType<typeof create>;
   await act(async () => {
     renderer = create(<RootNavigator />);
   });
+  mounted.push(renderer);
   return renderer.root
     .findAllByType(Text)
     .map(node => [node.props.children].flat().join(''))

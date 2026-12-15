@@ -120,3 +120,6 @@ export const ROLE_LABEL: Record<Role, string> = {
 export const QUERY_KEYS = {
   products: ['products'] as const,
 };
+
+// Products rarely change; refetch after this long (and on app foreground)
+export const PRODUCTS_STALE_MS = 5 * 60_000;

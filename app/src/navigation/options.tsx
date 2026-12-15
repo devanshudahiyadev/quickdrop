@@ -4,7 +4,7 @@ import type { Theme } from '@react-navigation/native';
 import type { BottomTabNavigationOptions } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import { useMemo } from 'react';
-import { Icon } from '@/components';
+import { Button, Icon } from '@/components';
 import { useTheme } from '@/theme';
 import type { IconName } from '@/types/models';
 
@@ -44,6 +44,15 @@ export function useTabOptions(): BottomTabNavigationOptions {
 export function tabIcon(name: IconName) {
   return ({ color }: { color: string }) => (
     <Icon name={name} color={color} size={24} />
+  );
+}
+
+// Left header action of a modal: Close, not a back chevron
+export function headerClose(onPress: () => void) {
+  return () => (
+    <Button size="sm" variant="ghost" onPress={onPress}>
+      Close
+    </Button>
   );
 }
 
