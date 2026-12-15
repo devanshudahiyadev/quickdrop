@@ -119,7 +119,26 @@ export const ROLE_LABEL: Record<Role, string> = {
 // TanStack Query keys
 export const QUERY_KEYS = {
   products: ['products'] as const,
+  orderStatus: (orderId: string) => ['order-status', orderId] as const,
 };
 
 // Products rarely change; refetch after this long (and on app foreground)
 export const PRODUCTS_STALE_MS = 5 * 60_000;
+
+// Checkout
+export const STRIPE_RETURN_URL = 'quickdrop://stripe-redirect';
+export const MERCHANT_NAME = 'QuickDrop';
+// After the card is accepted the webhook confirms the order: poll every 3 s, for at most 30 s
+export const ORDER_POLL_MS = 3_000;
+export const ORDER_WAIT_MAX_MS = 30_000;
+export const CHECKOUT_MESSAGES = {
+  declinedTitle: "Payment didn't go through",
+  noMoneyTaken: 'No money was taken.',
+  failedFinal: "We couldn't complete your payment. Try again.",
+  notConfigured: 'Payments are not set up in this build.',
+  confirmingTitle: 'Payment received',
+  confirming: 'Waiting for confirmation from Stripe. This takes a few seconds.',
+  timeoutTitle: 'Still confirming your payment',
+  timeout:
+    'Your payment went through, but confirmation is taking longer than usual. It will show in Orders shortly.',
+} as const;
