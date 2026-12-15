@@ -8,7 +8,8 @@ import {
   useColorScheme,
 } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Playground } from '@/Playground';
+import { SessionProvider } from '@/hooks/useSession';
+import { RootNavigator } from '@/navigation/RootNavigator';
 
 // TEMPORARY: prints the FCM token on Android. Remove after the token is confirmed.
 async function logFcmToken() {
@@ -31,7 +32,9 @@ function App() {
   return (
     <SafeAreaProvider>
       <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <Playground />
+      <SessionProvider>
+        <RootNavigator />
+      </SessionProvider>
     </SafeAreaProvider>
   );
 }

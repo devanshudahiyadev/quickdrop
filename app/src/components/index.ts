@@ -2,6 +2,7 @@
 export { BatteryBanner } from '@/components/BatteryBanner/BatteryBanner';
 export { Button } from '@/components/Button/Button';
 export { CartBar } from '@/components/CartBar/CartBar';
+export { ComingSoon } from '@/components/ComingSoon/ComingSoon';
 export { DeliveryCard } from '@/components/DeliveryCard/DeliveryCard';
 export { Icon } from '@/components/Icon/Icon';
 export { InlineAlert } from '@/components/InlineAlert/InlineAlert';

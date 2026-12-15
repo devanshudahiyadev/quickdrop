@@ -55,6 +55,21 @@ describe('useSession', () => {
     expect(mockRpc).not.toHaveBeenCalled();
   });
 
+  it('stays out of loading when a session appears mid sign in, before the server check answers', async () => {
+    const { result } = await renderHook(() => useSession(), wrapper);
+    await emit('INITIAL_SESSION', null);
+    expect(result.current.status).toBe('signedOut');
+
+    let answer!: (value: unknown) => void;
+    mockRpc.mockImplementation(() => new Promise(resolve => (answer = resolve)));
+    await emit('SIGNED_IN', session('password-token'));
+    // The check is still pending: the Sign In screen must not be replaced by a splash
+    expect(result.current.status).toBe('partial');
+
+    await act(async () => answer({ data: false, error: null }));
+    expect(result.current.status).toBe('partial');
+  });
+
   it('is partial after the password step: a session exists but the phone step is missing', async () => {
     mockRpc.mockResolvedValue({ data: false, error: null });
     const { result } = await renderHook(() => useSession(), wrapper);

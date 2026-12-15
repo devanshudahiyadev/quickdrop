@@ -3,6 +3,7 @@ import type {
   AlertTone,
   DisplayStatus,
   IconName,
+  Role,
   TextFieldKind,
   Tone,
 } from '@/types/models';
@@ -109,3 +110,8 @@ export const AUTH_MESSAGES = {
 
 // Seconds before a new phone code can be requested
 export const RESEND_SECONDS = 30;
+
+export const ROLE_LABEL: Record<Role, string> = {
+  customer: 'Customer',
+  driver: 'Driver',
+};

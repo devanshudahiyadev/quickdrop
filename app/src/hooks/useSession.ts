@@ -73,6 +73,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [access, setAccess] = useState<Access | null>(null);
+  // True once the first check after start has finished. Before that the app shows a splash; after it,
+  // a session that appears mid sign in (password step) must not bounce the UI back to a splash.
+  const [booted, setBooted] = useState(false);
 
   useEffect(() => {
     // Only store the session here; awaiting Supabase calls inside this callback can deadlock the client
@@ -92,12 +95,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     if (!userId) {
       setAccess(null);
+      setBooted(true);
       return;
     }
     let cancelled = false;
     checkAccess(userId).then(result => {
       if (!cancelled) {
         setAccess(result);
+        setBooted(true);
       }
     });
     return () => {
@@ -120,11 +125,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut({ scope: 'local' });
   }, []);
 
-  const status: SessionStatus = !loaded
+  // A session whose check has not answered yet counts as partial: RLS is shut until the server says otherwise
+  const status: SessionStatus = !loaded || !booted
     ? 'loading'
     : !session
     ? 'signedOut'
-    : access?.status ?? 'loading';
+    : access?.status ?? 'partial';
 
   const value = useMemo<SessionState>(
     () => ({
