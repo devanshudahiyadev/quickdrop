@@ -1,7 +1,7 @@
 // decideWebhookAction(event, order) - pure
 export type WebhookAction =
   | "mark_paid"
-  | "mark_failed"
+  | "record_attempt_failed"
   | "refund_late_payment"
   | "refund_amount_mismatch"
   | "ignore";
@@ -32,10 +32,12 @@ export function decideWebhookAction(event: WebhookEvent, order: WebhookOrder | n
     if (order.status === "pending_payment") {
       return paidAmountMatches(event, order) ? "mark_paid" : "refund_amount_mismatch";
     }
-    // The customer was charged for an order we can no longer fulfil (cancelled, or failed and then retried).
-    if (order.status === "cancelled" || order.status === "payment_failed") return "refund_late_payment";
+    // The customer was charged for an order that was cancelled in the meantime.
+    if (order.status === "cancelled") return "refund_late_payment";
     return "ignore";
   }
-  if (event.type === "payment_intent.payment_failed" && order.status === "pending_payment") return "mark_failed";
+  // A declined card is only a failed attempt: the order stays pending_payment so the customer can retry on the
+  // same PaymentIntent. Only a success changes the status.
+  if (event.type === "payment_intent.payment_failed" && order.status === "pending_payment") return "record_attempt_failed";
   return "ignore";
 }

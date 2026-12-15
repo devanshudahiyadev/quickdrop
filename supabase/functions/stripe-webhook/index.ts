@@ -52,10 +52,11 @@ async function process(event: Stripe.Event, admin: Admin): Promise<string> {
       return "refund_amount_mismatch";
     }
     if (result.action === "paid" && !result.delivery_id) console.warn("order paid, no driver available", order.id);
-  } else if (action === "mark_failed") {
-    const { error: updateError } = await admin
-      .from("orders").update({ status: "payment_failed" }).eq("id", order.id).eq("status", "pending_payment");
-    if (updateError) throw new Error("mark_failed update failed");
+  } else if (action === "record_attempt_failed") {
+    // The order stays pending_payment (the customer may retry on the same intent). Log the reason codes only,
+    // never the message or any card detail.
+    const failure = intent.last_payment_error;
+    console.log("payment attempt failed", order.id, failure?.code ?? "unknown", failure?.decline_code ?? "");
   } else {
     await refund(getStripe(), admin, intent, order, action === "refund_amount_mismatch");
   }

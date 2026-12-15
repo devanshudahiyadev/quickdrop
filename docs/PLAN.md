@@ -33,7 +33,7 @@ and Edge Functions do. Details of tables and policies are in `architecture.md`.
 |---|---|
 | Payment succeeds, amount or currency differs from the order | Refund, order `payment_failed` |
 | Payment succeeds after the order was cancelled | Refund, order stays `cancelled` |
-| Payment succeeds after the order was marked `payment_failed` (card retried) | Refund, order stays `payment_failed` |
+| Card declined (`payment_intent.payment_failed`) | Only logged; order stays `pending_payment`, the customer retries on the same PaymentIntent |
 | Customer cancels a paid order before pickup | Full refund, order and delivery `cancelled` |
 
 - Refund idempotency key is `refund-<order.id>`, used by both the webhook and cancel-order, so one
