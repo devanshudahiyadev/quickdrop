@@ -9,6 +9,7 @@ import {
 import {
   displayStatus,
   etaMinutes,
+  formatCountdown,
   isStale,
   itemsLabel,
   maskPhone,
@@ -167,5 +168,20 @@ describe('toneColors', () => {
     expect(toneColors(c, 'success')).toEqual({ background: c.successSoft, text: c.successInk, accent: c.success });
     expect(toneColors(c, 'danger')).toEqual({ background: c.dangerSoft, text: c.dangerInk, accent: c.danger });
     expect(toneColors(c, 'neutral')).toEqual({ background: c.neutralSoft, text: c.neutralInk, accent: c.inkSubtle });
+  });
+});
+
+describe('formatCountdown', () => {
+  it.each([
+    [30, '0:30'],
+    [24, '0:24'],
+    [9, '0:09'],
+    [0, '0:00'],
+    [60, '1:00'],
+    [90, '1:30'],
+    [-5, '0:00'],
+    [24.9, '0:24'],
+  ])('formats %s seconds as %s', (seconds, expected) => {
+    expect(formatCountdown(seconds)).toBe(expected);
   });
 });

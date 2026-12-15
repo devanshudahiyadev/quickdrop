@@ -113,3 +113,9 @@ export function toneColors(
       return { background: colors.neutralSoft, text: colors.neutralInk, accent: colors.inkSubtle };
   }
 }
+
+// 24 -> "0:24", 90 -> "1:30"
+export function formatCountdown(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
+}

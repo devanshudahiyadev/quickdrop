@@ -103,4 +103,9 @@ export const AUTH_MESSAGES = {
   invalidCredentials: 'Email or password is incorrect.',
   codeNotSent: "Couldn't send the code. Try again.",
   offline: "Can't reach QuickDrop. Check your connection and try again.",
+  codeWrong: 'That code is wrong or has expired.',
+  timedOut: 'Your sign-in timed out. Start again.',
 } as const;
+
+// Seconds before a new phone code can be requested
+export const RESEND_SECONDS = 30;
