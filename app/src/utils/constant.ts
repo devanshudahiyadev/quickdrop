@@ -97,3 +97,10 @@ export const DELIVERY_NEXT_ACTION = {
   assigned: { label: 'Mark Picked Up', icon: 'box' },
   picked_up: { label: 'Mark Delivered', icon: 'check' },
 } as const;
+
+// Sign in copy. Credentials errors are generic on purpose so the form does not reveal which emails have accounts.
+export const AUTH_MESSAGES = {
+  invalidCredentials: 'Email or password is incorrect.',
+  codeNotSent: "Couldn't send the code. Try again.",
+  offline: "Can't reach QuickDrop. Check your connection and try again.",
+} as const;
