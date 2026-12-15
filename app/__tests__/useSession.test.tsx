@@ -1,0 +1,186 @@
+import type { ReactElement, ReactNode } from 'react';
+import { act } from 'react-test-renderer';
+import { SessionProvider, useSession } from '@/hooks/useSession';
+import { renderHook } from './support/renderHook';
+
+type AuthListener = (event: string, session: unknown) => void;
+
+const mockRpc = jest.fn();
+const mockMaybeSingle = jest.fn();
+const mockSignOut = jest.fn();
+let listener: AuthListener;
+const mockUnsubscribe = jest.fn();
+
+jest.mock('@/lib/supabase', () => ({
+  supabase: {
+    auth: {
+      onAuthStateChange: (cb: AuthListener) => {
+        listener = cb;
+        return { data: { subscription: { unsubscribe: mockUnsubscribe } } };
+      },
+      signOut: (...args: unknown[]) => mockSignOut(...args),
+    },
+    rpc: (...args: unknown[]) => mockRpc(...args),
+    from: () => ({
+      select: () => ({ eq: () => ({ maybeSingle: () => mockMaybeSingle() }) }),
+    }),
+  },
+}));
+
+const session = (token: string) => ({ access_token: token, user: { id: 'u-1' } });
+const wrapper = ({ children }: { children: ReactNode }): ReactElement => (
+  <SessionProvider>{children}</SessionProvider>
+);
+const emit = (event: string, value: unknown) =>
+  act(async () => {
+    listener(event, value);
+  });
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockSignOut.mockResolvedValue({ error: null });
+});
+
+describe('useSession', () => {
+  it('is loading until the stored session has been read', async () => {
+    const { result } = await renderHook(() => useSession(), wrapper);
+    expect(result.current.status).toBe('loading');
+    expect(result.current.profile).toBeNull();
+  });
+
+  it('is signedOut with no session and never asks the server', async () => {
+    const { result } = await renderHook(() => useSession(), wrapper);
+    await emit('INITIAL_SESSION', null);
+    expect(result.current.status).toBe('signedOut');
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it('stays out of loading when a session appears mid sign in, before the server check answers', async () => {
+    const { result } = await renderHook(() => useSession(), wrapper);
+    await emit('INITIAL_SESSION', null);
+    expect(result.current.status).toBe('signedOut');
+
+    let answer!: (value: unknown) => void;
+    mockRpc.mockImplementation(() => new Promise(resolve => (answer = resolve)));
+    await emit('SIGNED_IN', session('password-token'));
+    // The check is still pending: the Sign In screen must not be replaced by a splash
+    expect(result.current.status).toBe('partial');
+
+    await act(async () => answer({ data: false, error: null }));
+    expect(result.current.status).toBe('partial');
+  });
+
+  it('is partial after the password step: a session exists but the phone step is missing', async () => {
+    mockRpc.mockResolvedValue({ data: false, error: null });
+    const { result } = await renderHook(() => useSession(), wrapper);
+    await emit('SIGNED_IN', session('password-token'));
+    expect(result.current.status).toBe('partial');
+    expect(result.current.profile).toBeNull();
+    expect(mockMaybeSingle).not.toHaveBeenCalled();
+  });
+
+  it('is ready with the role from the profiles table once fully signed in', async () => {
+    mockRpc.mockResolvedValue({ data: true, error: null });
+    mockMaybeSingle.mockResolvedValue({
+      data: { id: 'u-1', role: 'driver', full_name: 'Sam T.' },
+      error: null,
+    });
+    const { result } = await renderHook(() => useSession(), wrapper);
+    await emit('SIGNED_IN', session('otp-token'));
+    expect(mockRpc).toHaveBeenCalledWith('is_fully_signed_in');
+    expect(result.current.status).toBe('ready');
+    expect(result.current.profile).toEqual({ id: 'u-1', role: 'driver', fullName: 'Sam T.' });
+  });
+
+  it('moves from partial to ready when the phone step completes (new token, same user)', async () => {
+    mockRpc.mockResolvedValueOnce({ data: false, error: null });
+    const { result } = await renderHook(() => useSession(), wrapper);
+    await emit('SIGNED_IN', session('password-token'));
+    expect(result.current.status).toBe('partial');
+
+    mockRpc.mockResolvedValue({ data: true, error: null });
+    mockMaybeSingle.mockResolvedValue({
+      data: { id: 'u-1', role: 'customer', full_name: 'Maya R.' },
+      error: null,
+    });
+    await emit('SIGNED_IN', session('otp-token'));
+    expect(result.current.status).toBe('ready');
+    expect(result.current.profile?.role).toBe('customer');
+  });
+
+  it.each([
+    ['an unknown role', { data: { id: 'u-1', role: 'admin', full_name: 'X' }, error: null }],
+    ['a missing profile', { data: null, error: null }],
+    ['a failed profile read', { data: null, error: { message: 'boom' } }],
+  ])('is error, never a guessed role, for %s', async (_name, profileResult) => {
+    mockRpc.mockResolvedValue({ data: true, error: null });
+    mockMaybeSingle.mockResolvedValue(profileResult);
+    const { result } = await renderHook(() => useSession(), wrapper);
+    await emit('SIGNED_IN', session('otp-token'));
+    expect(result.current.status).toBe('error');
+    expect(result.current.profile).toBeNull();
+  });
+
+  it('is error when the access check itself fails (network)', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'offline' } });
+    const { result } = await renderHook(() => useSession(), wrapper);
+    await emit('SIGNED_IN', session('t'));
+    expect(result.current.status).toBe('error');
+  });
+
+  it('refresh() reports whether the user is fully signed in', async () => {
+    mockRpc.mockResolvedValue({ data: false, error: null });
+    const { result } = await renderHook(() => useSession(), wrapper);
+    await emit('SIGNED_IN', session('password-token'));
+
+    mockRpc.mockResolvedValue({ data: true, error: null });
+    mockMaybeSingle.mockResolvedValue({
+      data: { id: 'u-1', role: 'customer', full_name: 'M' },
+      error: null,
+    });
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.refresh();
+    });
+    expect(ok).toBe(true);
+    expect(result.current.status).toBe('ready');
+  });
+
+  it('refresh() is false with no session', async () => {
+    const { result } = await renderHook(() => useSession(), wrapper);
+    await emit('INITIAL_SESSION', null);
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.refresh();
+    });
+    expect(ok).toBe(false);
+  });
+
+  it('signs out with local scope so another device keeps its session', async () => {
+    const { result } = await renderHook(() => useSession(), wrapper);
+    await act(async () => {
+      await result.current.signOut();
+    });
+    expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+
+  it('returns to signedOut when the session ends', async () => {
+    mockRpc.mockResolvedValue({ data: false, error: null });
+    const { result } = await renderHook(() => useSession(), wrapper);
+    await emit('SIGNED_IN', session('t'));
+    await emit('SIGNED_OUT', null);
+    expect(result.current.status).toBe('signedOut');
+  });
+
+  it('unsubscribes on unmount', async () => {
+    const { unmount } = await renderHook(() => useSession(), wrapper);
+    await unmount();
+    expect(mockUnsubscribe).toHaveBeenCalled();
+  });
+
+  it('refuses to be used outside the provider', async () => {
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    await expect(renderHook(() => useSession())).rejects.toThrow('inside <SessionProvider>');
+    spy.mockRestore();
+  });
+});

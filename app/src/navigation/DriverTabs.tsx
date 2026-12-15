@@ -1,1 +1,41 @@
-// Driver tabs
+// Driver tree: Deliveries and Account tabs, plus Delivery Detail (reachable by deep link)
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { AccountScreen } from '@/features/account/Account/AccountScreen';
+import { DeliveriesScreen } from '@/features/driver/Deliveries/DeliveriesScreen';
+import { DeliveryDetailScreen } from '@/features/driver/DeliveryDetail/DeliveryDetailScreen';
+import { tabIcon, useStackOptions, useTabOptions } from '@/navigation/options';
+import type { DriverStackParamList, DriverTabParamList } from '@/navigation/types';
+
+const Tab = createBottomTabNavigator<DriverTabParamList>();
+const Stack = createNativeStackNavigator<DriverStackParamList>();
+
+function Tabs() {
+  const options = useTabOptions();
+
+  return (
+    <Tab.Navigator screenOptions={options}>
+      <Tab.Screen
+        name="Deliveries"
+        component={DeliveriesScreen}
+        options={{ tabBarIcon: tabIcon('scooter') }}
+      />
+      <Tab.Screen name="Account" component={AccountScreen} options={{ tabBarIcon: tabIcon('user') }} />
+    </Tab.Navigator>
+  );
+}
+
+export function DriverTabs() {
+  const options = useStackOptions();
+
+  return (
+    <Stack.Navigator screenOptions={options}>
+      <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
+      <Stack.Screen
+        name="DeliveryDetail"
+        component={DeliveryDetailScreen}
+        options={{ title: 'Delivery', headerBackTitle: 'Deliveries' }}
+      />
+    </Stack.Navigator>
+  );
+}

@@ -1,1 +1,0 @@
-// DeliveryDetail screen
