@@ -157,6 +157,16 @@ export const shadow = {
     },
     default: { elevation: 4 },
   }),
+  // Track Order bottom sheet (tokens.json: shadow-sheet).
+  sheet: Platform.select({
+    ios: {
+      shadowColor: '#111827',
+      shadowOpacity: 0.14,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: -8 },
+    },
+    default: { elevation: 12 },
+  }),
 };
 
 export const themes = { light, dark };
