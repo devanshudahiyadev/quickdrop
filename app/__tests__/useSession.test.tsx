@@ -1,6 +1,8 @@
 import type { ReactElement, ReactNode } from 'react';
 import { act } from 'react-test-renderer';
 import { SessionProvider, useSession } from '@/hooks/useSession';
+import { queryClient } from '@/lib/queryClient';
+import { useCartStore } from '@/store/cart.store';
 import { renderHook } from './support/renderHook';
 
 type AuthListener = (event: string, session: unknown) => void;
@@ -38,6 +40,8 @@ const emit = (event: string, value: unknown) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  useCartStore.getState().clear();
+  queryClient.clear();
   mockSignOut.mockResolvedValue({ error: null });
 });
 
@@ -82,14 +86,30 @@ describe('useSession', () => {
   it('is ready with the role from the profiles table once fully signed in', async () => {
     mockRpc.mockResolvedValue({ data: true, error: null });
     mockMaybeSingle.mockResolvedValue({
-      data: { id: 'u-1', role: 'driver', full_name: 'Sam T.' },
+      data: { id: 'u-1', role: 'driver', full_name: 'Sam T.', address: '100 King St W, Toronto' },
       error: null,
     });
     const { result } = await renderHook(() => useSession(), wrapper);
     await emit('SIGNED_IN', session('otp-token'));
     expect(mockRpc).toHaveBeenCalledWith('is_fully_signed_in');
     expect(result.current.status).toBe('ready');
-    expect(result.current.profile).toEqual({ id: 'u-1', role: 'driver', fullName: 'Sam T.' });
+    expect(result.current.profile).toEqual({
+      id: 'u-1',
+      role: 'driver',
+      fullName: 'Sam T.',
+      address: '100 King St W, Toronto',
+    });
+  });
+
+  it('gives an empty address when the profile has none', async () => {
+    mockRpc.mockResolvedValue({ data: true, error: null });
+    mockMaybeSingle.mockResolvedValue({
+      data: { id: 'u-1', role: 'customer', full_name: 'M', address: null },
+      error: null,
+    });
+    const { result } = await renderHook(() => useSession(), wrapper);
+    await emit('SIGNED_IN', session('otp-token'));
+    expect(result.current.profile?.address).toBe('');
   });
 
   it('moves from partial to ready when the phone step completes (new token, same user)', async () => {
@@ -170,6 +190,28 @@ describe('useSession', () => {
     await emit('SIGNED_IN', session('t'));
     await emit('SIGNED_OUT', null);
     expect(result.current.status).toBe('signedOut');
+  });
+
+  it('clears the cart and the cached data on sign out, so the next user starts clean', async () => {
+    mockRpc.mockResolvedValue({ data: false, error: null });
+    const { result } = await renderHook(() => useSession(), wrapper);
+    await emit('SIGNED_IN', session('t'));
+    useCartStore.getState().setQty('oat', 3);
+    queryClient.setQueryData(['products'], [{ id: 'oat' }]);
+
+    await emit('SIGNED_OUT', null);
+    expect(result.current.status).toBe('signedOut');
+    expect(useCartStore.getState().items).toEqual({});
+    expect(queryClient.getQueryData(['products'])).toBeUndefined();
+  });
+
+  it('keeps the cart on a token refresh', async () => {
+    mockRpc.mockResolvedValue({ data: false, error: null });
+    await renderHook(() => useSession(), wrapper);
+    await emit('SIGNED_IN', session('t1'));
+    useCartStore.getState().setQty('oat', 2);
+    await emit('TOKEN_REFRESHED', session('t2'));
+    expect(useCartStore.getState().items).toEqual({ oat: 2 });
   });
 
   it('unsubscribes on unmount', async () => {

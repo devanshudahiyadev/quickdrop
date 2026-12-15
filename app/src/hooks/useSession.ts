@@ -10,7 +10,9 @@ import {
 } from 'react';
 import type { ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { queryClient } from '@/lib/queryClient';
 import { supabase } from '@/lib/supabase';
+import { useCartStore } from '@/store/cart.store';
 import type { Role } from '@/types/models';
 
 // loading: still reading the stored session
@@ -24,6 +26,8 @@ export interface Profile {
   id: string;
   role: Role;
   fullName: string;
+  // Delivery address from the profile (empty when none is set)
+  address: string;
 }
 
 interface Access {
@@ -55,7 +59,7 @@ async function checkAccess(userId: string): Promise<Access> {
   }
   const { data, error: profileError } = await supabase
     .from('profiles')
-    .select('id, role, full_name')
+    .select('id, role, full_name, address')
     .eq('id', userId)
     .maybeSingle();
   if (profileError || !data || !isRole(data.role)) {
@@ -63,7 +67,12 @@ async function checkAccess(userId: string): Promise<Access> {
   }
   return {
     status: 'ready',
-    profile: { id: data.id, role: data.role, fullName: data.full_name ?? '' },
+    profile: {
+      id: data.id,
+      role: data.role,
+      fullName: data.full_name ?? '',
+      address: data.address ?? '',
+    },
   };
 }
 
@@ -79,7 +88,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Only store the session here; awaiting Supabase calls inside this callback can deadlock the client
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === 'SIGNED_OUT') {
+        // Whatever the cause (Sign Out, expiry, error screen), the next person on this device must not see
+        // the previous user's cart or cached data
+        queryClient.clear();
+        useCartStore.getState().clear();
+      }
       setSession(next);
       setLoaded(true);
     });

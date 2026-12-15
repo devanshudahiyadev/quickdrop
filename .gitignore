@@ -10,3 +10,6 @@ android/app/build
 ios/Pods
 *.pdf
 supabase/.temp
+
+# macOS
+.DS_Store

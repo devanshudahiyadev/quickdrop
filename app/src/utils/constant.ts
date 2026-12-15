@@ -115,3 +115,8 @@ export const ROLE_LABEL: Record<Role, string> = {
   customer: 'Customer',
   driver: 'Driver',
 };
+
+// TanStack Query keys
+export const QUERY_KEYS = {
+  products: ['products'] as const,
+};
