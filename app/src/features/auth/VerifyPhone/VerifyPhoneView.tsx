@@ -71,7 +71,7 @@ export function VerifyPhoneView({
           </Text>
         </View>
 
-        <OtpInput value={code} onChange={onChangeCode} error={error} />
+        <OtpInput value={code} onChange={onChangeCode} error={error} autoFocus />
 
         <View style={styles.actions}>
           <Button block loading={busy} disabled={!canVerify} onPress={onVerify}>

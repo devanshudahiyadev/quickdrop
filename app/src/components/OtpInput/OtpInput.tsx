@@ -1,6 +1,7 @@
 // Six cells for the SMS code; one hidden TextInput takes the digits
-import { useMemo, useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import type { ComponentRef } from 'react';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { Icon } from '@/components/Icon/Icon';
 import { makeStyles } from '@/components/OtpInput/OtpInput.styles';
 import { useTheme } from '@/theme';
@@ -12,6 +13,8 @@ interface OtpInputProps {
   length?: number;
   error?: string;
   label?: string;
+  // Opens the keyboard as soon as the field appears (e.g. right after a code was sent)
+  autoFocus?: boolean;
 }
 
 export function OtpInput({
@@ -20,15 +23,22 @@ export function OtpInput({
   length = OTP_LENGTH,
   error,
   label = 'Verification code',
+  autoFocus = false,
 }: OtpInputProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [focused, setFocused] = useState(false);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const activeIndex = Math.min(value.length, length - 1);
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.cells}>
+      {/* iOS ignores touches on a view with alpha ~0, so the invisible input below never receives a tap:
+          the cells catch it and focus the input themselves. Android taps the input directly. */}
+      <Pressable
+        accessible={false}
+        onPress={() => inputRef.current?.focus()}
+        style={styles.cells}>
         {Array.from({ length }, (_, i) => (
           <View
             key={i}
@@ -43,6 +53,8 @@ export function OtpInput({
           </View>
         ))}
         <TextInput
+          ref={inputRef}
+          autoFocus={autoFocus}
           value={value}
           onChangeText={text =>
             onChange?.(text.replace(/\D/g, '').slice(0, length))
@@ -58,7 +70,7 @@ export function OtpInput({
           accessibilityHint={error}
           caretHidden
         />
-      </View>
+      </Pressable>
       {error ? (
         <View style={styles.errorRow}>
           <Icon name="alert" color={colors.dangerInk} size={14} />
