@@ -42,6 +42,7 @@ Source of truth: `supabase/migrations/0001`–`0004`, `supabase/functions/`, `su
 | `my_role()` | caller's role | everyone |
 | `driver_has_order(order)` | policy helper | everyone |
 | `mark_password_step()` | upserts `login_steps`, returns phone and masked phone; needs a password session | authenticated |
+| `driver_delivery_drops(delivery?)` | a driver's own deliveries: customer display name ("Maya R."), and drop-off lat/lng only while `assigned` or `picked_up`; cancelled excluded; read-only | authenticated (drivers) |
 | `advance_delivery(id, to)` | assigned → picked_up → delivered, own delivery, row lock | authenticated (drivers) |
 | `assign_driver(order)` | advisory lock, fewest active deliveries, random tie-break, inserts delivery | none (called inside `mark_paid_and_assign`) |
 | `mark_paid_and_assign(order, pi, amount, currency)` | lock order; `noop`, `mismatch` or `paid` + delivery | service role |
@@ -81,5 +82,6 @@ Source of truth: `supabase/migrations/0001`–`0004`, `supabase/functions/`, `su
 | pgTAP `rls.test.sql` | 31 | cross-user reads and writes, anon, password-only and stale OTP sessions |
 | pgTAP `functions.test.sql` | 47 | every allowed and refused transition, idempotency, execute revokes |
 | pgTAP `order_items.test.sql` | 9 | items follow their order: owner, other customer, own and other driver, anon, password-only |
+| pgTAP `driver_deliveries.test.sql` | 14 | name shapes, position only while active, cancelled excluded, own vs other driver, customer, password-only, stale step and anon refused |
 | pgTAP `push.test.sql` | 11 | publication, trigger, queued request, private settings access |
 - Run: `supabase db reset && supabase test db && deno test --allow-env supabase/functions/_shared`
