@@ -46,12 +46,12 @@ Deno.test("succeeded + paid (duplicate delivery) -> ignore", () => {
 });
 
 // A card can fail, then succeed on retry with the same PaymentIntent: the customer is charged for a failed order.
-Deno.test("succeeded + payment_failed -> refund_late_payment", () => {
-  assertEquals(decideWebhookAction(succeeded(PAID_OBJECT), order("payment_failed")), "refund_late_payment");
+Deno.test("succeeded + payment_failed -> ignore (a declined attempt never fails the order, so there is no retry to refund)", () => {
+  assertEquals(decideWebhookAction(succeeded(PAID_OBJECT), order("payment_failed")), "ignore");
 });
 
-Deno.test("payment_failed + pending_payment -> mark_failed", () => {
-  assertEquals(decideWebhookAction(failed(), order("pending_payment")), "mark_failed");
+Deno.test("payment_failed + pending_payment -> record_attempt_failed (the order stays pending)", () => {
+  assertEquals(decideWebhookAction(failed(), order("pending_payment")), "record_attempt_failed");
 });
 
 Deno.test("payment_failed on any other status -> ignore", () => {
@@ -72,4 +72,18 @@ Deno.test("unknown event types -> ignore, whatever the order status", () => {
       assertEquals(decideWebhookAction(event(type, PAID_OBJECT), order(status)), "ignore");
     }
   }
+});
+
+Deno.test("a declined attempt followed by a successful retry on the same order -> mark_paid (no refund)", () => {
+  // The decline leaves the order pending_payment, so the later success is a normal payment.
+  assertEquals(decideWebhookAction(failed(), order("pending_payment")), "record_attempt_failed");
+  assertEquals(decideWebhookAction(succeeded(PAID_OBJECT), order("pending_payment")), "mark_paid");
+});
+
+Deno.test("only a success changes the status: no event other than succeeded ever returns a status-changing action for pending_payment except mark_paid or mismatch", () => {
+  const actions = new Set<string>();
+  for (const type of [SUCCEEDED, FAILED, "charge.refunded", "payment_intent.canceled"]) {
+    actions.add(decideWebhookAction(event(type, PAID_OBJECT), order("pending_payment")));
+  }
+  assertEquals([...actions].sort(), ["ignore", "mark_paid", "record_attempt_failed"]);
 });

@@ -60,7 +60,7 @@ Source of truth: `supabase/migrations/0001`–`0004`, `supabase/functions/`, `su
 | Module | Role |
 |---|---|
 | `pricing.ts` | `computeTotals`: validation, merge, cents, tax half-up |
-| `webhook.ts` | `decideWebhookAction`: mark_paid, mark_failed, refund_late_payment, refund_amount_mismatch, ignore |
+| `webhook.ts` | `decideWebhookAction`: mark_paid, record_attempt_failed, refund_late_payment, refund_amount_mismatch, ignore |
 | `cancel.ts` | `decideCancel`: cancel_intent, refund or reject (409) |
 | `fcm.ts` | access token (RS256 JWT, cached 50 min), `sendPush`, `buildNewDeliveryMessage`, `classifyFcmResponse` |
 | `http.ts` | `json`, `error`, CORS, `requireUser` (JWT → fully signed in → role) |
