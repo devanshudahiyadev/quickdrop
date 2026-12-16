@@ -26,12 +26,13 @@ Source of truth: `supabase/migrations/0001`–`0004`, `supabase/functions/`, `su
 ## RLS (all select policies also require `is_fully_signed_in()`)
 | Who | Can read | Can write |
 |---|---|---|
-| customer | own profile, active products, own orders, own order's delivery, the driver's location only while that delivery is `picked_up` | own device tokens |
-| driver | own profile, active products, orders and deliveries assigned to them | own location (only with a `picked_up` delivery), own device tokens; status only via `advance_delivery` |
+| customer | own profile, active products, own orders and their items, own order's delivery, the driver's location only while that delivery is `picked_up` | own device tokens |
+| driver | own profile, active products, orders, order items and deliveries assigned to them | own location (only with a `picked_up` delivery), own device tokens; status only via `advance_delivery` |
 | anon | nothing | nothing |
 | service role | everything | all writes to orders, items, deliveries, products |
 - No insert/update/delete policies on `orders`, `order_items`, `deliveries`, `products`.
 - `login_steps` and `stripe_events`: all access revoked from anon and authenticated.
+- Order items are readable only through an order the caller can read (`order items follow their order`).
 - `driver_has_order()` lets the order policy read deliveries without recursing into their policy.
 
 ## SQL functions (all security definer, `search_path` fixed)
@@ -79,5 +80,6 @@ Source of truth: `supabase/migrations/0001`–`0004`, `supabase/functions/`, `su
 | Deno `_shared/*.test.ts` | 47 | pricing, webhook decisions, cancel decisions, push message and response handling |
 | pgTAP `rls.test.sql` | 31 | cross-user reads and writes, anon, password-only and stale OTP sessions |
 | pgTAP `functions.test.sql` | 47 | every allowed and refused transition, idempotency, execute revokes |
+| pgTAP `order_items.test.sql` | 9 | items follow their order: owner, other customer, own and other driver, anon, password-only |
 | pgTAP `push.test.sql` | 11 | publication, trigger, queued request, private settings access |
 - Run: `supabase db reset && supabase test db && deno test --allow-env supabase/functions/_shared`
