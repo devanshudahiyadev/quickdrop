@@ -3,9 +3,11 @@ import { renderHook } from './support/renderHook';
 
 const mockRegister = jest.fn();
 const mockListen = jest.fn();
+const mockWarn = jest.fn();
 jest.mock('@/lib/push', () => ({
   registerForPush: () => mockRegister(),
   listenForPush: () => mockListen(),
+  warnPush: (...a: unknown[]) => mockWarn(...a),
 }));
 
 const flush = () => new Promise<void>(resolve => setTimeout(resolve, 0));
@@ -41,10 +43,12 @@ describe('useDriverPush', () => {
   });
 
   it('does not break the app when registration fails', async () => {
-    mockRegister.mockRejectedValue(new Error('offline'));
+    const failure = new Error('offline');
+    mockRegister.mockRejectedValue(failure);
     const { unmount } = await renderHook(() => useDriverPush());
     await flush();
     expect(mockListen).toHaveBeenCalledTimes(1);
+    expect(mockWarn).toHaveBeenCalledWith('permission or channel setup', failure);
     await unmount();
   });
 });

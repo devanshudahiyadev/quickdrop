@@ -23,6 +23,14 @@ import { deliveryLinkFrom } from '@/utils/helper';
 
 export type PushPermission = 'granted' | 'denied';
 
+// Push never blocks sign in, so its failures are swallowed; in development say which step failed
+// (the error message only, never a token) so a silent failure can be found.
+export function warnPush(step: string, error: unknown): void {
+  if (__DEV__) {
+    console.warn(`[push] ${step} failed:`, error instanceof Error ? error.message : String(error));
+  }
+}
+
 // Android 13 (API 33) added the runtime notification permission; older versions always allow it
 const needsAndroidPermission = () => Platform.OS === 'android' && Number(Platform.Version) >= 33;
 
@@ -81,10 +89,11 @@ export async function registerForPush(): Promise<{ permission: PushPermission; s
   try {
     await registerToken(await getToken(getMessaging()));
     stop = onTokenRefresh(getMessaging(), token => {
-      registerToken(token).catch(() => undefined);
+      registerToken(token).catch(error => warnPush('token refresh registration', error));
     });
-  } catch {
+  } catch (error) {
     // No token yet (offline, or no APNs on a simulator): the next sign in tries again
+    warnPush('device registration', error);
   }
   return { permission, stop };
 }
