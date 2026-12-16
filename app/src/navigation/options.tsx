@@ -56,6 +56,15 @@ export function headerClose(onPress: () => void) {
   );
 }
 
+// Right header action of Order Detail: danger Cancel, spinner while the request runs
+export function headerCancel(onPress: () => void, loading: boolean) {
+  return () => (
+    <Button size="sm" variant="danger" loading={loading} onPress={onPress}>
+      Cancel
+    </Button>
+  );
+}
+
 export function useStackOptions(): NativeStackNavigationOptions {
   const { colors } = useTheme();
   return useMemo(

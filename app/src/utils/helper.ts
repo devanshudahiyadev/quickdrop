@@ -1,7 +1,11 @@
 // Shared helpers (pure)
 import {
+  CANCELLABLE_STATUSES,
   DRIVER_SPEED_KMH,
   LOW_BATTERY_PERCENT,
+  MONTHS,
+  PAST_STATUSES,
+  PENDING_HIDE_MS,
   STALE_AFTER_MS,
   THUMB_TONES,
 } from '@/utils/constant';
@@ -12,6 +16,7 @@ import type {
   DeliveryStatus,
   DisplayStatus,
   GeoPoint,
+  OrderListItem,
   OrderStatus,
   Tone,
 } from '@/types/models';
@@ -118,4 +123,63 @@ export function toneColors(
 export function formatCountdown(seconds: number): string {
   const safe = Math.max(0, Math.floor(seconds));
   return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
+}
+
+// "QD-1044"
+export function orderNumber(number: number): string {
+  return `QD-${number}`;
+}
+
+export function isPastStatus(status: DisplayStatus): boolean {
+  return PAST_STATUSES.includes(status);
+}
+
+// Shown only to hide the buttons; the server decides whether a cancel is allowed
+export function isCancellable(status: DisplayStatus): boolean {
+  return CANCELLABLE_STATUSES.includes(status);
+}
+
+// An unpaid order that was never completed; `now` is passed in so callers control the clock
+export function isAbandonedPending(
+  order: Pick<OrderListItem, 'status' | 'createdAt'>,
+  now: Date | number,
+): boolean {
+  if (order.status !== 'pending_payment') {
+    return false;
+  }
+  const created = Date.parse(order.createdAt);
+  const nowMs = typeof now === 'number' ? now : now.getTime();
+  return Number.isNaN(created) || nowMs - created > PENDING_HIDE_MS;
+}
+
+// "6:12 pm" in the device's time zone; an unreadable date gives ''
+export function formatClock(iso: string | null | undefined): string {
+  const date = iso ? new Date(iso) : null;
+  if (!date || Number.isNaN(date.getTime())) {
+    return '';
+  }
+  const hours = date.getHours();
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'am' : 'pm'}`;
+}
+
+const sameDay = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+// "Today 6:12 pm" / "Yesterday" / "Dec 9"
+export function formatPlacedAt(iso: string, now: Date | number): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  const today = new Date(now);
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  if (sameDay(date, today)) {
+    return `Today ${formatClock(iso)}`;
+  }
+  if (sameDay(date, yesterday)) {
+    return 'Yesterday';
+  }
+  return `${MONTHS[date.getMonth()]} ${date.getDate()}`;
 }

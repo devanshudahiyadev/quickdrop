@@ -85,3 +85,43 @@ export interface BatteryStatus {
   level: number;
   isLowPowerMode: boolean;
 }
+
+// Delivery times as the server stored them (ISO strings, null until the step happens)
+export interface DeliveryInfo {
+  status: DeliveryStatus;
+  assignedAt: string;
+  pickedUpAt: string | null;
+  deliveredAt: string | null;
+}
+
+export interface OrderListItem {
+  id: string;
+  number: number;
+  status: OrderStatus;
+  totalCents: Cents;
+  itemCount: number;
+  createdAt: string;
+  delivery: DeliveryInfo | null;
+}
+
+export interface OrderLineItem {
+  productId: string;
+  name: string;
+  unitPriceCents: Cents;
+  quantity: number;
+}
+
+export interface OrderDetailData {
+  id: string;
+  number: number;
+  status: OrderStatus;
+  subtotalCents: Cents;
+  deliveryFeeCents: Cents;
+  taxCents: Cents;
+  totalCents: Cents;
+  createdAt: string;
+  paidAt: string | null;
+  cancelledAt: string | null;
+  items: OrderLineItem[];
+  delivery: DeliveryInfo | null;
+}

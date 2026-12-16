@@ -1,8 +1,9 @@
-// Customer tree: Shop, Orders, Account tabs, plus Order Detail (reachable by deep link)
+// Customer tree: Shop, Orders, Account tabs, plus Order Detail and Track Order (Order Detail is reachable by deep link)
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AccountScreen } from '@/features/account/Account/AccountScreen';
 import { OrderDetailScreen } from '@/features/orders/OrderDetail/OrderDetailScreen';
+import { TrackOrderScreen } from '@/features/orders/TrackOrder/TrackOrderScreen';
 import { OrdersScreen } from '@/features/orders/Orders/OrdersScreen';
 import { CheckoutScreen } from '@/features/shop/Checkout/CheckoutScreen';
 import { ShopScreen } from '@/features/shop/Shop/ShopScreen';
@@ -17,13 +18,17 @@ function Tabs() {
 
   return (
     <Tab.Navigator screenOptions={options}>
-      {/* The Shop view draws its own large title, so the tab header is hidden */}
+      {/* Shop and Orders draw their own large titles, so their tab headers are hidden */}
       <Tab.Screen
         name="Shop"
         component={ShopScreen}
         options={{ headerShown: false, tabBarIcon: tabIcon('bag') }}
       />
-      <Tab.Screen name="Orders" component={OrdersScreen} options={{ tabBarIcon: tabIcon('list') }} />
+      <Tab.Screen
+        name="Orders"
+        component={OrdersScreen}
+        options={{ headerShown: false, tabBarIcon: tabIcon('list') }}
+      />
       <Tab.Screen name="Account" component={AccountScreen} options={{ tabBarIcon: tabIcon('user') }} />
     </Tab.Navigator>
   );
@@ -39,6 +44,11 @@ export function CustomerTabs() {
         name="OrderDetail"
         component={OrderDetailScreen}
         options={{ title: 'Order', headerBackTitle: 'Orders' }}
+      />
+      <Stack.Screen
+        name="TrackOrder"
+        component={TrackOrderScreen}
+        options={{ title: 'Track Order', headerBackTitle: 'Order' }}
       />
       <Stack.Screen
         name="Checkout"

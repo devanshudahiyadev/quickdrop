@@ -120,7 +120,53 @@ export const ROLE_LABEL: Record<Role, string> = {
 export const QUERY_KEYS = {
   products: ['products'] as const,
   orderStatus: (orderId: string) => ['order-status', orderId] as const,
+  orders: ['orders'] as const,
+  order: (orderId: string) => ['order', orderId] as const,
 };
+
+// Orders
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// An unpaid order older than this is an abandoned checkout and is left out of the list
+export const PENDING_HIDE_MS = 30 * 60_000;
+// Orders in these states are finished and sit under the Past tab
+export const PAST_STATUSES: readonly DisplayStatus[] = ['delivered', 'cancelled', 'payment_failed'];
+// The customer can cancel until the driver picks the order up
+export const CANCELLABLE_STATUSES: readonly DisplayStatus[] = ['confirmed', 'assigned'];
+export const ORDER_SEGMENTS = [
+  { value: 'current', label: 'Current' },
+  { value: 'past', label: 'Past' },
+] as const;
+export const ORDER_HEADLINE: Record<DisplayStatus, string> = {
+  awaiting_payment: 'Awaiting payment',
+  confirmed: 'Order confirmed',
+  assigned: 'Driver assigned',
+  picked_up: 'On the way',
+  delivered: 'Delivered',
+  cancelled: 'Cancelled',
+  payment_failed: 'Payment failed',
+};
+export const ORDER_SUBLINE: Record<DisplayStatus, string> = {
+  awaiting_payment: "We're waiting for your payment to be confirmed.",
+  confirmed: "Paid. We're finding a driver for you.",
+  assigned: 'Your driver is heading to the store for your order.',
+  picked_up: 'Your driver picked up your order.',
+  delivered: 'Your order has been delivered.',
+  cancelled: 'You cancelled this order before pickup.',
+  payment_failed: 'The payment did not go through. No money was taken.',
+};
+export const ORDER_MESSAGES = {
+  cancelTitle: 'Cancel this order?',
+  cancelBody: 'You get a full refund to your card.',
+  cancelKeep: 'Keep Order',
+  cancelConfirm: 'Cancel Order',
+  cancelledTitle: 'Order cancelled',
+  cancelHint: 'You can cancel until the driver picks up your order. You get a full refund.',
+  notFound: "We couldn't find this order.",
+} as const;
+export const ORDER_LIST_EMPTY = {
+  current: { title: 'No current orders', message: 'Orders you place show up here.' },
+  past: { title: 'No past orders', message: 'Delivered and cancelled orders show up here.' },
+} as const;
 
 // Products rarely change; refetch after this long (and on app foreground)
 export const PRODUCTS_STALE_MS = 5 * 60_000;
