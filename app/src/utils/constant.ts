@@ -95,8 +95,8 @@ export const TIMELINE_STATE_WORD = {
 
 // Mirrors the delivery state machine; the server rejects any other transition
 export const DELIVERY_NEXT_ACTION = {
-  assigned: { label: 'Mark Picked Up', icon: 'box' },
-  picked_up: { label: 'Mark Delivered', icon: 'check' },
+  assigned: { label: 'Mark Picked Up', icon: 'box', to: 'picked_up' },
+  picked_up: { label: 'Mark Delivered', icon: 'check', to: 'delivered' },
 } as const;
 
 // Sign in copy. Credentials errors are generic on purpose so the form does not reveal which emails have accounts.
@@ -122,6 +122,8 @@ export const QUERY_KEYS = {
   orderStatus: (orderId: string) => ['order-status', orderId] as const,
   orders: ['orders'] as const,
   order: (orderId: string) => ['order', orderId] as const,
+  deliveries: ['deliveries'] as const,
+  delivery: (deliveryId: string) => ['delivery', deliveryId] as const,
 };
 
 // Orders
@@ -188,3 +190,39 @@ export const CHECKOUT_MESSAGES = {
   timeout:
     'Your payment went through, but confirmation is taking longer than usual. It will show in Orders shortly.',
 } as const;
+
+// Driver deliveries
+// A delivery assigned in the last minute carries the New tag
+export const NEW_TAG_MS = 60_000;
+export const DELIVERY_SEGMENTS = [
+  { value: 'active', label: 'Active' },
+  { value: 'done', label: 'Done' },
+] as const;
+export const DELIVERY_LIST_EMPTY = {
+  active: {
+    title: 'No active deliveries',
+    message: 'New deliveries appear here and arrive as a notification.',
+  },
+  done: {
+    title: 'No deliveries today',
+    message: 'Deliveries you finish today show up here.',
+  },
+} as const;
+export const DELIVERY_MESSAGES = {
+  deliveredTitle: 'Delivered',
+  cancelledTitle: 'Order cancelled',
+  cancelled: 'This order was cancelled by the customer.',
+  notFound: "We couldn't find this delivery.",
+  customerFallback: 'Customer',
+} as const;
+// Friendly text for the Postgres codes advance_delivery raises
+export const DELIVERY_ERRORS = {
+  '22023': 'This delivery was already updated. We refreshed it.',
+  P0002: "We couldn't find this delivery.",
+  '42501': "You can't update this delivery. Try signing in again.",
+  network: "Can't reach QuickDrop. Check your connection and try again.",
+  fallback: 'Something went wrong. Please try again.',
+} as const;
+// The small drop-off map on Delivery Detail
+export const DROPOFF_MAP_HEIGHT = 200;
+export const DROPOFF_MAP_DELTA = 0.01;

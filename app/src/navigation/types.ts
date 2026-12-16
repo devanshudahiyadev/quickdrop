@@ -20,7 +20,8 @@ export type CustomerStackParamList = {
 };
 
 export type DriverTabParamList = {
-  Deliveries: undefined;
+  // delivered: order number of the delivery just finished, shown as a success banner
+  Deliveries: { delivered?: string } | undefined;
   Account: undefined;
 };
 export type DriverStackParamList = {
