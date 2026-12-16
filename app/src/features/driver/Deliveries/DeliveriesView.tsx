@@ -16,6 +16,7 @@ import {
   DELIVERY_MESSAGES,
   DELIVERY_SEGMENTS,
   MAX_FONT_SCALE,
+  PUSH_MESSAGES,
 } from '@/utils/constant';
 
 interface DeliveriesViewProps {
@@ -26,6 +27,9 @@ interface DeliveriesViewProps {
   subtitle: string;
   // Order number of the delivery just finished, shown as a success banner
   justDelivered: string | null;
+  // Push is off: new deliveries would arrive silently
+  notificationsDenied: boolean;
+  onOpenSettings: () => void;
   onChangeSegment: (segment: DeliveriesSegment) => void;
   onOpen: (delivery: DeliverySummary) => void;
   onRetry: () => void;
@@ -38,6 +42,8 @@ export function DeliveriesView({
   activeCount,
   subtitle,
   justDelivered,
+  notificationsDenied,
+  onOpenSettings,
   onChangeSegment,
   onOpen,
   onRetry,
@@ -65,6 +71,16 @@ export function DeliveriesView({
             {subtitle}
           </Text>
         </View>
+
+        {notificationsDenied ? (
+          <InlineAlert
+            tone="warning"
+            title={PUSH_MESSAGES.deniedTitle}
+            actionLabel={PUSH_MESSAGES.openSettings}
+            onAction={onOpenSettings}>
+            {PUSH_MESSAGES.denied}
+          </InlineAlert>
+        ) : null}
 
         {status === 'loading' ? (
           <View style={styles.card}>

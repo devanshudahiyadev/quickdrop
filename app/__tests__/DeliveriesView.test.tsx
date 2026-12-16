@@ -33,7 +33,7 @@ const labelOf = (node: { findAllByType: (t: typeof Text) => { props: { children?
   node.findAllByType(Text).map(n => [n.props.children].flat().join('')).join('');
 
 async function render(props: Partial<Parameters<typeof DeliveriesView>[0]> = {}) {
-  const fns = { onChangeSegment: jest.fn(), onOpen: jest.fn(), onRetry: jest.fn() };
+  const fns = { onChangeSegment: jest.fn(), onOpen: jest.fn(), onRetry: jest.fn(), onOpenSettings: jest.fn() };
   let renderer!: ReturnType<typeof create>;
   await act(async () => {
     renderer = create(
@@ -44,6 +44,7 @@ async function render(props: Partial<Parameters<typeof DeliveriesView>[0]> = {})
         activeCount={2}
         subtitle="Online · Sam T."
         justDelivered={null}
+        notificationsDenied={false}
         {...fns}
         {...props}
       />,
@@ -105,6 +106,23 @@ describe('DeliveriesView', () => {
   it('hides the delivered banner on the Done tab', async () => {
     const { renderer } = await render({ justDelivered: 'QD-1045', segment: 'done' });
     expect(texts(renderer)).not.toContain('is marked delivered');
+    await act(async () => renderer.unmount());
+  });
+
+  it('warns when notifications are off, with an Open Settings action', async () => {
+    const { renderer, onOpenSettings } = await render({ notificationsDenied: true });
+    expect(texts(renderer)).toContain('Notifications are off');
+    expect(texts(renderer)).toContain("You won't hear about new deliveries. Turn them on in Settings.");
+    const open = buttonsOf(renderer).find(b => labelOf(b).includes('Open Settings'));
+    expect(open).toBeDefined();
+    await act(async () => open?.props.onPress());
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
+    await act(async () => renderer.unmount());
+  });
+
+  it('shows no warning while notifications are on', async () => {
+    const { renderer } = await render();
+    expect(texts(renderer)).not.toContain('Notifications are off');
     await act(async () => renderer.unmount());
   });
 

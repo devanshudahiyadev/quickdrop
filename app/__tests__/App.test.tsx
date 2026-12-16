@@ -17,10 +17,6 @@ jest.mock('react-native-maps', () => {
   return { __esModule: true, default: View, Marker: View };
 });
 jest.mock('react-native-config', () => ({ __esModule: true, default: {} }));
-jest.mock('@react-native-firebase/messaging', () => ({
-  getMessaging: jest.fn(),
-  getToken: jest.fn().mockResolvedValue('test-token'),
-}));
 // A signed-out device: the stored session is read once and is empty
 jest.mock('@/lib/supabase', () => ({
   supabase: {

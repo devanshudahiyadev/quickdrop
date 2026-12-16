@@ -1,5 +1,11 @@
 import { DELIVERY_ERRORS, NEW_TAG_MS } from '@/utils/constant';
-import { deliveryErrorMessage, isDeliveredToday, isNewDelivery, shortName } from '@/utils/helper';
+import {
+  deliveryErrorMessage,
+  deliveryLinkFrom,
+  isDeliveredToday,
+  isNewDelivery,
+  shortName,
+} from '@/utils/helper';
 
 describe('isNewDelivery', () => {
   const now = new Date(2026, 11, 16, 12, 0, 0).getTime();
@@ -54,5 +60,21 @@ describe('deliveryErrorMessage', () => {
   it('falls back for anything else', () => {
     expect(deliveryErrorMessage('XX000')).toBe(DELIVERY_ERRORS.fallback);
     expect(deliveryErrorMessage('')).toBe(DELIVERY_ERRORS.fallback);
+  });
+});
+
+describe('deliveryLinkFrom', () => {
+  it('accepts a new_delivery push with a delivery id', () => {
+    expect(deliveryLinkFrom({ type: 'new_delivery', deliveryId: 'd-1' })).toEqual({ type: 'delivery', id: 'd-1' });
+  });
+
+  it('rejects any other shape', () => {
+    expect(deliveryLinkFrom({ type: 'promo', deliveryId: 'd-1' })).toBeNull();
+    expect(deliveryLinkFrom({ type: 'new_delivery' })).toBeNull();
+    expect(deliveryLinkFrom({ type: 'new_delivery', deliveryId: '' })).toBeNull();
+    expect(deliveryLinkFrom({ type: 'new_delivery', deliveryId: 5 })).toBeNull();
+    expect(deliveryLinkFrom(undefined)).toBeNull();
+    expect(deliveryLinkFrom(null)).toBeNull();
+    expect(deliveryLinkFrom('d-1')).toBeNull();
   });
 });

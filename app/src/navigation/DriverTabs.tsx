@@ -1,6 +1,7 @@
 // Driver tree: Deliveries and Account tabs, plus Delivery Detail (reachable by deep link)
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useDriverPush } from '@/hooks/useDriverPush';
 import { AccountScreen } from '@/features/account/Account/AccountScreen';
 import { DeliveriesScreen } from '@/features/driver/Deliveries/DeliveriesScreen';
 import { DeliveryDetailScreen } from '@/features/driver/DeliveryDetail/DeliveryDetailScreen';
@@ -28,6 +29,8 @@ function Tabs() {
 
 export function DriverTabs() {
   const options = useStackOptions();
+  // This tree exists only for a signed-in driver, so push is set up for drivers and no one else
+  useDriverPush();
 
   return (
     <Stack.Navigator screenOptions={options}>
