@@ -11,6 +11,7 @@ export { OtpInput } from '@/components/OtpInput/OtpInput';
 export { PriceSummary } from '@/components/PriceSummary/PriceSummary';
 export { ProductRow } from '@/components/ProductRow/ProductRow';
 export { QuantityStepper } from '@/components/QuantityStepper/QuantityStepper';
+export { SegmentedControl } from '@/components/SegmentedControl/SegmentedControl';
 export { StateView } from '@/components/StateView/StateView';
 export { StatusBadge } from '@/components/StatusBadge/StatusBadge';
 export { StatusTimeline } from '@/components/StatusTimeline/StatusTimeline';
