@@ -12,6 +12,7 @@ import {
   STALE_AFTER_MS,
   THUMB_TONES,
 } from '@/utils/constant';
+import type { MapStyleElement } from 'react-native-maps';
 import type { PendingLink } from '@/navigation/pendingLink';
 import type { Colors } from '@/theme';
 import type {
@@ -234,4 +235,44 @@ export function deliveryLinkFrom(data: unknown): PendingLink | null {
     return null;
   }
   return { type: 'delivery', id: deliveryId };
+}
+
+// "4 s" under a minute, "2 min" after; an unreadable or future time counts as 0 s
+export function agoLabel(recordedAt: string, now: Date | number): string {
+  const recorded = Date.parse(recordedAt);
+  const nowMs = typeof now === 'number' ? now : now.getTime();
+  const seconds = Number.isNaN(recorded) ? 0 : Math.max(0, Math.floor((nowMs - recorded) / 1000));
+  return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min`;
+}
+
+// "Sam T." -> "ST"; one word gives one letter
+export function initialsOf(name: string): string {
+  return name
+    .replace(/\./g, '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(word => word[0].toUpperCase())
+    .join('');
+}
+
+// Google map style (Android) from the theme's map tokens, so light and dark both match the design's map.
+// Apple Maps (iOS) ignores it and follows userInterfaceStyle instead.
+export function mapStyle(colors: Colors): MapStyleElement[] {
+  const fill = (featureType: string, color: string) => ({
+    featureType,
+    elementType: 'geometry',
+    stylers: [{ color }],
+  });
+  return [
+    fill('landscape', colors.mapLand),
+    fill('road', colors.mapRoad),
+    fill('water', colors.mapWater),
+    fill('poi.park', colors.mapPark),
+    { elementType: 'labels.text.fill', stylers: [{ color: colors.inkMuted }] },
+    { elementType: 'labels.text.stroke', stylers: [{ color: colors.mapLand }] },
+    { featureType: 'poi', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+    { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+  ];
 }

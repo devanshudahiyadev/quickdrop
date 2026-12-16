@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
 import Config from 'react-native-config';
-import { isLocationTracking } from '@/lib/location';
+import { isLocationTracking } from '@/lib/trackingState';
 
 function requireConfig(name: 'SUPABASE_URL' | 'SUPABASE_ANON_KEY'): string {
   const value = Config[name];

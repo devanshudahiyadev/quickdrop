@@ -10,6 +10,7 @@ import {
 } from 'react';
 import type { ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { stopSharing } from '@/lib/location';
 import { unregisterPush } from '@/lib/push';
 import { queryClient } from '@/lib/queryClient';
 import { supabase } from '@/lib/supabase';
@@ -140,6 +141,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     // While still signed in, so the delete is allowed: this phone must stop receiving the driver's pushes
     if (role === 'driver') {
+      // The next person on this phone must not be tracked as this driver
+      await stopSharing();
       await unregisterPush();
     }
     // Local scope: signing out here must not end the same account's session on another device

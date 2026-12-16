@@ -17,10 +17,10 @@ jest.mock('react-native-config', () => ({ __esModule: true, default: config }));
 // Loads the client and the location flag from the same isolated module registry
 function load() {
   let mod!: typeof import('@/lib/supabase');
-  let location!: typeof import('@/lib/location');
+  let location!: typeof import('@/lib/trackingState');
   jest.isolateModules(() => {
     mod = require('@/lib/supabase');
-    location = require('@/lib/location');
+    location = require('@/lib/trackingState');
   });
   return { ...mod, location };
 }

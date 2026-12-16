@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement, ReactNode } from 'react';
+import { Linking } from 'react-native';
 import { act } from 'react-test-renderer';
 import { ApiError } from '@/api/errors';
 import { useDeliveryDetail } from '@/features/driver/DeliveryDetail/hooks/useDeliveryDetail';
@@ -10,11 +11,15 @@ import { renderHook } from './support/renderHook';
 const mockGetDelivery = jest.fn();
 const mockAdvance = jest.fn();
 const mockUseRealtime = jest.fn();
+const mockStartSharing = jest.fn();
+let mockTracking = false;
 
 jest.mock('@/api/deliveries.api', () => ({
   getDelivery: (id: string) => mockGetDelivery(id),
   advance: (id: string, to: string) => mockAdvance(id, to),
 }));
+jest.mock('@/lib/location', () => ({ startSharing: (...a: unknown[]) => mockStartSharing(...a) }));
+jest.mock('@/hooks/useIsTracking', () => ({ useIsTracking: () => mockTracking }));
 jest.mock('@/hooks/useRealtime', () => ({ useRealtime: (o: unknown) => mockUseRealtime(o) }));
 
 const BASE: DeliveryDetailData = {
@@ -64,6 +69,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockGetDelivery.mockResolvedValue(BASE);
   mockAdvance.mockResolvedValue(undefined);
+  mockTracking = false;
+  mockStartSharing.mockResolvedValue('started');
 });
 
 describe('useDeliveryDetail: states', () => {
@@ -227,5 +234,145 @@ describe('useDeliveryDetail: status change', () => {
     await act(async () => result.current.onAdvance());
     await flush();
     expect(result.current.alert).toBeNull();
+  });
+});
+
+describe('useDeliveryDetail: sharing the driver location', () => {
+  const pickedUp = { ...BASE, status: 'picked_up' as const };
+  // Starts like the real library: asks the explainer first, then reports what the driver chose
+  const withExplainer = () =>
+    mockStartSharing.mockImplementation(async (explain: () => Promise<boolean>) =>
+      (await explain()) ? 'started' : 'declined',
+    );
+
+  it('starts sharing after Mark Picked Up succeeds, not before and not for Mark Delivered', async () => {
+    const { result } = await render();
+    await flush();
+    mockAdvance.mockImplementation(async () => {
+      expect(mockStartSharing).not.toHaveBeenCalled();
+    });
+    await act(async () => result.current.onAdvance());
+    await flush();
+    expect(mockStartSharing).toHaveBeenCalledTimes(1);
+
+    mockStartSharing.mockClear();
+    mockGetDelivery.mockResolvedValue(pickedUp);
+    const next = await render();
+    await flush();
+    await act(async () => next.result.current.onAdvance());
+    await flush();
+    expect(mockAdvance).toHaveBeenLastCalledWith('d-1', 'delivered');
+    expect(mockStartSharing).not.toHaveBeenCalled();
+  });
+
+  it('does not start sharing when the pickup fails', async () => {
+    mockAdvance.mockRejectedValue(new ApiError('22023', 'x'));
+    const { result } = await render();
+    await flush();
+    await act(async () => result.current.onAdvance());
+    await flush();
+    expect(mockStartSharing).not.toHaveBeenCalled();
+  });
+
+  it('opens the explainer, waits for the answer, and keeps the pickup either way', async () => {
+    withExplainer();
+    const { result } = await render();
+    await flush();
+    mockGetDelivery.mockResolvedValue(pickedUp);
+    await act(async () => result.current.onAdvance());
+    await flush();
+    expect(result.current.explainerOpen).toBe(true);
+    await act(async () => result.current.onExplainerAnswer(true));
+    await flush();
+    expect(result.current.explainerOpen).toBe(false);
+    expect(result.current.badgeStatus).toBe('picked_up');
+  });
+
+  it('after Not Now it says location is off and offers to share again', async () => {
+    withExplainer();
+    const { result } = await render();
+    await flush();
+    mockGetDelivery.mockResolvedValue(pickedUp);
+    await act(async () => result.current.onAdvance());
+    await flush();
+    await act(async () => result.current.onExplainerAnswer(false));
+    await flush();
+    expect(result.current.location).toBe('off');
+    expect(result.current.locationBlocked).toBe(false);
+    await act(async () => result.current.onLocationAction());
+    await flush();
+    expect(mockStartSharing).toHaveBeenCalledTimes(2);
+    // Asking again goes through the explainer again
+    expect(result.current.explainerOpen).toBe(true);
+    await act(async () => result.current.onExplainerAnswer(true));
+    await flush();
+    expect(result.current.explainerOpen).toBe(false);
+  });
+
+  it('when the system blocked location, the action opens Settings instead of asking again', async () => {
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    mockStartSharing.mockResolvedValue('denied');
+    const { result } = await render();
+    await flush();
+    mockGetDelivery.mockResolvedValue(pickedUp);
+    await act(async () => result.current.onAdvance());
+    await flush();
+    expect(result.current.locationBlocked).toBe(true);
+    mockStartSharing.mockClear();
+    await act(async () => result.current.onLocationAction());
+    expect(openSettings).toHaveBeenCalledTimes(1);
+    expect(mockStartSharing).not.toHaveBeenCalled();
+    openSettings.mockRestore();
+  });
+
+  it('shows "sharing" while tracking, "off" when picked up and not tracking, and nothing otherwise', async () => {
+    mockGetDelivery.mockResolvedValue(pickedUp);
+    mockTracking = true;
+    const sharing = await render();
+    await flush();
+    expect(sharing.result.current.location).toBe('sharing');
+
+    mockTracking = false;
+    const off = await render();
+    await flush();
+    expect(off.result.current.location).toBe('off');
+
+    mockGetDelivery.mockResolvedValue(BASE);
+    const beforePickup = await render();
+    await flush();
+    expect(beforePickup.result.current.location).toBeNull();
+
+    mockGetDelivery.mockResolvedValue({ ...BASE, status: 'delivered', dropoff: null });
+    const delivered = await render();
+    await flush();
+    expect(delivered.result.current.location).toBeNull();
+  });
+
+  it('says nothing is wrong while the explainer or the system prompt is still being answered', async () => {
+    withExplainer();
+    const { result } = await render();
+    await flush();
+    mockGetDelivery.mockResolvedValue(pickedUp);
+    await act(async () => result.current.onAdvance());
+    await flush();
+    expect(result.current.explainerOpen).toBe(true);
+    expect(result.current.location).toBeNull();
+    await act(async () => result.current.onExplainerAnswer(true));
+  });
+
+  it('answers a pending explainer with Not Now when the screen goes away', async () => {
+    let answer: boolean | undefined;
+    mockStartSharing.mockImplementation(async (explain: () => Promise<boolean>) => {
+      answer = await explain();
+      return 'declined';
+    });
+    const { result, unmount } = await render();
+    await flush();
+    await act(async () => result.current.onAdvance());
+    await flush();
+    unmounts.pop();
+    await unmount();
+    await flush();
+    expect(answer).toBe(false);
   });
 });

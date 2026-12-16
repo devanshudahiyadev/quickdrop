@@ -23,6 +23,11 @@ const BASE: Parameters<typeof DeliveryDetailView>[0] = {
   alert: null,
   action: { label: 'Mark Picked Up', icon: 'box' },
   advancing: false,
+  location: null,
+  locationBlocked: false,
+  onLocationAction: jest.fn(),
+  explainerOpen: false,
+  onExplainerAnswer: jest.fn(),
   onAdvance: jest.fn(),
   onRetry: jest.fn(),
 };
@@ -127,5 +132,52 @@ describe('DeliveryDetailView', () => {
     const loading = await render({ status: 'loading', badgeStatus: undefined });
     expect(texts(loading)).not.toContain('DROP-OFF');
     await act(async () => loading.unmount());
+  });
+});
+
+describe('DeliveryDetailView: location sharing', () => {
+  const labelOf = (node: { findAllByType: (t: typeof Text) => { props: { children?: unknown } }[] }) =>
+    node.findAllByType(Text).map(n => [n.props.children].flat().join('')).join('');
+
+  it('says the location is being shared while it is', async () => {
+    const renderer = await render({ badgeStatus: 'picked_up', location: 'sharing' });
+    expect(texts(renderer)).toContain('Sharing live location with the customer.');
+    await act(async () => renderer.unmount());
+  });
+
+  it('warns when picked up and not sharing, with a Share Location action', async () => {
+    const onLocationAction = jest.fn();
+    const renderer = await render({ badgeStatus: 'picked_up', location: 'off', onLocationAction });
+    expect(texts(renderer)).toContain('Live location is off');
+    const share = buttonsOf(renderer).find(b => labelOf(b) === 'Share Location');
+    expect(share).toBeDefined();
+    await act(async () => share?.props.onPress());
+    expect(onLocationAction).toHaveBeenCalledTimes(1);
+    await act(async () => renderer.unmount());
+  });
+
+  it('points to Settings when location access is blocked', async () => {
+    const renderer = await render({ badgeStatus: 'picked_up', location: 'off', locationBlocked: true });
+    expect(texts(renderer)).toContain('Location access is blocked');
+    expect(buttonsOf(renderer).some(b => labelOf(b) === 'Open Settings')).toBe(true);
+    expect(buttonsOf(renderer).some(b => labelOf(b) === 'Share Location')).toBe(false);
+    await act(async () => renderer.unmount());
+  });
+
+  it('shows neither message when there is nothing to say', async () => {
+    const renderer = await render();
+    expect(texts(renderer)).not.toContain('Sharing live location');
+    expect(texts(renderer)).not.toContain('Live location is off');
+    await act(async () => renderer.unmount());
+  });
+
+  it('shows the explainer sheet when asked and passes the answer on', async () => {
+    const onExplainerAnswer = jest.fn();
+    const renderer = await render({ explainerOpen: true, onExplainerAnswer });
+    expect(texts(renderer)).toContain('Share your location with the customer');
+    const go = buttonsOf(renderer).find(b => labelOf(b) === 'Continue');
+    await act(async () => go?.props.onPress());
+    expect(onExplainerAnswer).toHaveBeenCalledWith(true);
+    await act(async () => renderer.unmount());
   });
 });

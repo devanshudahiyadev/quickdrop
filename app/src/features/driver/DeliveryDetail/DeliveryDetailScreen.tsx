@@ -29,6 +29,11 @@ export function DeliveryDetailScreen({ navigation, route }: Props) {
       alert={detail.alert}
       action={detail.action}
       advancing={detail.advancing}
+      location={detail.location}
+      locationBlocked={detail.locationBlocked}
+      onLocationAction={detail.onLocationAction}
+      explainerOpen={detail.explainerOpen}
+      onExplainerAnswer={detail.onExplainerAnswer}
       onAdvance={detail.onAdvance}
       onRetry={detail.retry}
     />

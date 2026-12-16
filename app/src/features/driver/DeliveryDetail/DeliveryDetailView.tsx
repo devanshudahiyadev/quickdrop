@@ -4,11 +4,17 @@ import { ScrollView, Text, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, InlineAlert, StateView, StatusBadge } from '@/components';
+import { LocationExplainer } from '@/features/driver/DeliveryDetail/components/LocationExplainer/LocationExplainer';
 import { makeStyles } from '@/features/driver/DeliveryDetail/DeliveryDetail.styles';
 import type { DeliveryDetailStatus } from '@/features/driver/DeliveryDetail/hooks/useDeliveryDetail';
 import { spacing, useTheme } from '@/theme';
 import type { DeliveryItem, DeliveryStatus, GeoPoint, IconName } from '@/types/models';
-import { DELIVERY_MESSAGES, DROPOFF_MAP_DELTA, MAX_FONT_SCALE } from '@/utils/constant';
+import {
+  DELIVERY_MESSAGES,
+  DROPOFF_MAP_DELTA,
+  LOCATION_MESSAGES,
+  MAX_FONT_SCALE,
+} from '@/utils/constant';
 
 interface DeliveryDetailViewProps {
   status: DeliveryDetailStatus;
@@ -21,6 +27,13 @@ interface DeliveryDetailViewProps {
   alert: { tone: 'danger' | 'warning'; title: string; message: string } | null;
   action: { label: string; icon: IconName } | null;
   advancing: boolean;
+  // Picked up: is the driver's location reaching the customer?
+  location: 'sharing' | 'off' | null;
+  // Location access is blocked in system settings
+  locationBlocked: boolean;
+  onLocationAction: () => void;
+  explainerOpen: boolean;
+  onExplainerAnswer: (go: boolean) => void;
   onAdvance: () => void;
   onRetry: () => void;
 }
@@ -35,6 +48,11 @@ export function DeliveryDetailView({
   alert,
   action,
   advancing,
+  location,
+  locationBlocked,
+  onLocationAction,
+  explainerOpen,
+  onExplainerAnswer,
   onAdvance,
   onRetry,
 }: DeliveryDetailViewProps) {
@@ -113,6 +131,23 @@ export function DeliveryDetailView({
             </InlineAlert>
           ) : null}
 
+          {location === 'sharing' ? (
+            <InlineAlert tone="info" icon="pin">
+              {LOCATION_MESSAGES.bannerSharing}
+            </InlineAlert>
+          ) : null}
+          {location === 'off' ? (
+            <InlineAlert
+              tone="warning"
+              title={LOCATION_MESSAGES.offTitle}
+              actionLabel={
+                locationBlocked ? LOCATION_MESSAGES.settingsAction : LOCATION_MESSAGES.shareAction
+              }
+              onAction={onLocationAction}>
+              {locationBlocked ? LOCATION_MESSAGES.deniedOff : LOCATION_MESSAGES.off}
+            </InlineAlert>
+          ) : null}
+
           <View style={styles.card}>
             <Text style={styles.cardLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>
               ITEMS
@@ -134,6 +169,8 @@ export function DeliveryDetailView({
           </View>
         </View>
       </ScrollView>
+
+      <LocationExplainer visible={explainerOpen} onAnswer={onExplainerAnswer} />
 
       {action ? (
         <View style={[styles.bar, { paddingBottom: insets.bottom + spacing[3] }]}>

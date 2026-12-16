@@ -23,6 +23,7 @@ const order = (over: Partial<OrderListItem>): OrderListItem => ({
   ...over,
 });
 const delivery = (status: 'assigned' | 'picked_up' | 'delivered') => ({
+  driverId: 'drv-1',
   status,
   assignedAt: hoursAgo(1),
   pickedUpAt: null,
