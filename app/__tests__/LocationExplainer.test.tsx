@@ -32,15 +32,15 @@ describe('LocationExplainer', () => {
     await act(async () => renderer.unmount());
   });
 
-  it('names "Allow all the time" on Android and "Always" on iOS', async () => {
+  it('names "While using the app" on Android and "Always" on iOS', async () => {
     jest.replaceProperty(Platform, 'OS', 'android');
     const android = await render();
-    expect(texts(android.renderer)).toContain('Allow all the time');
+    expect(texts(android.renderer)).toContain('While using the app');
     await act(async () => android.renderer.unmount());
     jest.replaceProperty(Platform, 'OS', 'ios');
     const ios = await render();
     expect(texts(ios.renderer)).toContain('"Always"');
-    expect(texts(ios.renderer)).not.toContain('Allow all the time');
+    expect(texts(ios.renderer)).not.toContain('While using the app');
     await act(async () => ios.renderer.unmount());
   });
 

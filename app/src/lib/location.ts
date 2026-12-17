@@ -1,8 +1,9 @@
 // Driver location sharing. While a delivery is picked up, the driver's position is upserted into
 // driver_locations (one row per driver, so it does not matter which delivery started it).
-// Android keeps running in the background through a notifee foreground service of type "location";
-// iOS through the "location" background mode. Android's foreground service needs the location
-// permission granted before it starts.
+// Android keeps running in the background through a notifee foreground service of type "location",
+// started while the app is open, so "while using the app" is enough (no background permission).
+// iOS uses the "location" background mode. The foreground service needs the location permission
+// granted before it starts (Android 14 throws a SecurityException otherwise).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import notifee, { AndroidForegroundServiceType, AndroidImportance } from '@notifee/react-native';
 import Geolocation from '@react-native-community/geolocation';
@@ -56,30 +57,17 @@ type Permission = 'granted' | 'denied' | 'declined';
 // `explain` shows the explainer and says whether the driver wants to go on. It runs at most once, and only
 // when a system prompt is actually needed. Without it the call is silent: it never asks for anything.
 async function androidPermission(explain?: () => Promise<boolean>): Promise<Permission> {
-  const fine = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION);
-  const background =
-    Number(Platform.Version) < 29 ||
-    (await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.ACCESS_BACKGROUND_LOCATION));
-  if (fine && background) {
+  if (await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION)) {
     return 'granted';
   }
   if (!explain) {
-    return fine ? 'granted' : 'denied';
+    return 'denied';
   }
   if (!(await explain())) {
     return 'declined';
   }
-  if (!fine) {
-    const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION);
-    if (result !== PermissionsAndroid.RESULTS.GRANTED) {
-      return 'denied';
-    }
-  }
-  if (!background) {
-    // Optional: sharing also runs under the foreground service when the driver only allows "while using the app"
-    await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_BACKGROUND_LOCATION);
-  }
-  return 'granted';
+  const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION);
+  return result === PermissionsAndroid.RESULTS.GRANTED ? 'granted' : 'denied';
 }
 
 // iOS has no call that reads the permission without asking, so the explainer is shown once per install

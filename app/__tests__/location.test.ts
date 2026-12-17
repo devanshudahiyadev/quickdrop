@@ -25,7 +25,6 @@ let onError: (error: { code: number }) => void;
 const fix = (latitude: number, longitude: number) => onFix({ coords: { latitude, longitude } });
 
 const FINE = 'android.permission.ACCESS_FINE_LOCATION';
-const BACKGROUND = 'android.permission.ACCESS_BACKGROUND_LOCATION';
 let granted: Record<string, boolean>;
 let requestResult: Record<string, string>;
 const requested: string[] = [];
@@ -41,8 +40,8 @@ beforeEach(async () => {
   jest.clearAllMocks();
   await storage.clear();
   requested.length = 0;
-  granted = { [FINE]: true, [BACKGROUND]: true };
-  requestResult = { [FINE]: 'granted', [BACKGROUND]: 'granted' };
+  granted = { [FINE]: true };
+  requestResult = { [FINE]: 'granted' };
   setPlatform('android', 34);
   jest.spyOn(PermissionsAndroid, 'check').mockImplementation(async p => granted[p] ?? false);
   jest.spyOn(PermissionsAndroid, 'request').mockImplementation((async (p: string) => {
@@ -75,40 +74,25 @@ describe('startSharing: permission (Android)', () => {
     expect(requested).toEqual([]);
   });
 
-  it('asks once with the explainer, then for location, then for "all the time"', async () => {
-    granted = { [FINE]: false, [BACKGROUND]: false };
+  it('asks once with the explainer, then for location only', async () => {
+    granted = { [FINE]: false };
     const explain = jest.fn().mockResolvedValue(true);
     expect(await startSharing(explain)).toBe('started');
     expect(explain).toHaveBeenCalledTimes(1);
-    expect(requested).toEqual([FINE, BACKGROUND]);
+    expect(requested).toEqual([FINE]);
   });
 
-  it('asks only for "all the time" when location is already allowed', async () => {
-    granted = { [FINE]: true, [BACKGROUND]: false };
-    const explain = jest.fn().mockResolvedValue(true);
-    await startSharing(explain);
-    expect(explain).toHaveBeenCalledTimes(1);
-    expect(requested).toEqual([BACKGROUND]);
-  });
-
-  it('does not ask for "all the time" below Android 10', async () => {
-    setPlatform('android', 28);
-    granted = { [FINE]: true, [BACKGROUND]: false };
+  it('never asks for background location, and starts without it', async () => {
+    granted = { [FINE]: true };
     const explain = jest.fn().mockResolvedValue(true);
     expect(await startSharing(explain)).toBe('started');
     expect(explain).not.toHaveBeenCalled();
     expect(requested).toEqual([]);
-  });
-
-  it('still starts when the driver only allows "while using the app"', async () => {
-    granted = { [FINE]: false, [BACKGROUND]: false };
-    requestResult[BACKGROUND] = 'denied';
-    expect(await startSharing(async () => true)).toBe('started');
     expect(isLocationTracking()).toBe(true);
   });
 
   it('is declined, and asks for nothing, when the driver taps Not Now', async () => {
-    granted = { [FINE]: false, [BACKGROUND]: false };
+    granted = { [FINE]: false };
     expect(await startSharing(async () => false)).toBe('declined');
     expect(requested).toEqual([]);
     expect(geo.watchPosition).not.toHaveBeenCalled();
@@ -116,7 +100,7 @@ describe('startSharing: permission (Android)', () => {
   });
 
   it('is denied, and starts nothing, when location access is refused', async () => {
-    granted = { [FINE]: false, [BACKGROUND]: false };
+    granted = { [FINE]: false };
     requestResult[FINE] = 'never_ask_again';
     expect(await startSharing(async () => true)).toBe('denied');
     expect(requested).toEqual([FINE]);
@@ -125,10 +109,10 @@ describe('startSharing: permission (Android)', () => {
   });
 
   it('a silent start (resume) never asks and is denied without location access', async () => {
-    granted = { [FINE]: false, [BACKGROUND]: false };
+    granted = { [FINE]: false };
     expect(await startSharing()).toBe('denied');
     expect(requested).toEqual([]);
-    granted = { [FINE]: true, [BACKGROUND]: false };
+    granted = { [FINE]: true };
     expect(await startSharing()).toBe('started');
     expect(requested).toEqual([]);
   });

@@ -264,7 +264,7 @@ export const LOCATION_MESSAGES = {
   explainerTitle: 'Share your location with the customer',
   explainerBody:
     "While you're delivering, QuickDrop shares your live position so the customer can follow the delivery. Sharing starts when you mark an order picked up and stops when it is delivered.",
-  explainerAndroid: 'Next your phone will ask for location access. Choose "Allow all the time" so sharing keeps working when you switch apps or lock the screen.',
+  explainerAndroid: 'Next your phone will ask for location access. Choose "While using the app". Sharing keeps working when you switch apps or lock the screen.',
   explainerIos: 'Next your phone will ask for location access. Choose "Always" so sharing keeps working when you switch apps or lock the screen.',
   explainerContinue: 'Continue',
   explainerNotNow: 'Not Now',
