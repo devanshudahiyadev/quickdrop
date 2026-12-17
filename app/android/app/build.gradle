@@ -118,8 +118,13 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // Falls back to the debug key when the release properties are absent.
-            signingConfig project.hasProperty('QUICKDROP_STORE_FILE') ? signingConfigs.release : signingConfigs.debug
+            // Falls back to the debug key when the release properties are absent, so building from source still works.
+            if (project.hasProperty('QUICKDROP_STORE_FILE')) {
+                signingConfig signingConfigs.release
+            } else {
+                logger.warn('WARNING: QUICKDROP_STORE_FILE is not set in ~/.gradle/gradle.properties. The release build is signed with the DEBUG key and must not be distributed.')
+                signingConfig signingConfigs.debug
+            }
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
