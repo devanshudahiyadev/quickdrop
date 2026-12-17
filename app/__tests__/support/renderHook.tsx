@@ -11,14 +11,15 @@ export async function renderHook<T>(
     result.current = hook();
     return null;
   }
+  const tree = () => (wrapper ? wrapper({ children: <Probe /> }) : <Probe />);
   let renderer!: ReturnType<typeof create>;
   await act(async () => {
-    const element = <Probe />;
-    renderer = create(wrapper ? wrapper({ children: element }) : element);
+    renderer = create(tree());
   });
   return {
     result,
     unmount: () => act(async () => renderer.unmount()),
-    update: () => act(async () => {}),
+    // Renders again, e.g. after a mocked input changed
+    update: () => act(async () => renderer.update(tree())),
   };
 }

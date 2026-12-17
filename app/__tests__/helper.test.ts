@@ -120,6 +120,12 @@ describe('needsBatteryWarning', () => {
     expect(needsBatteryWarning({ level: 80, isLowPowerMode: true })).toBe(true);
   });
 
+  // The contract has no charging flag: only the level rising to 20 or Battery Saver turning off clears it
+  it('stops warning once the level reaches 20 and Battery Saver is off', () => {
+    expect(needsBatteryWarning({ level: 19, isLowPowerMode: false })).toBe(true);
+    expect(needsBatteryWarning({ level: 100, isLowPowerMode: false })).toBe(false);
+  });
+
   it('never treats an unknown level (-1) as low', () => {
     expect(needsBatteryWarning({ level: -1, isLowPowerMode: false })).toBe(false);
     expect(needsBatteryWarning({ level: -1, isLowPowerMode: true })).toBe(true);

@@ -3,12 +3,12 @@ import { useMemo } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, InlineAlert, StateView, StatusBadge } from '@/components';
+import { BatteryBanner, Button, InlineAlert, StateView, StatusBadge } from '@/components';
 import { LocationExplainer } from '@/features/driver/DeliveryDetail/components/LocationExplainer/LocationExplainer';
 import { makeStyles } from '@/features/driver/DeliveryDetail/DeliveryDetail.styles';
 import type { DeliveryDetailStatus } from '@/features/driver/DeliveryDetail/hooks/useDeliveryDetail';
 import { spacing, useTheme } from '@/theme';
-import type { DeliveryItem, DeliveryStatus, GeoPoint, IconName } from '@/types/models';
+import type { BatteryStatus, DeliveryItem, DeliveryStatus, GeoPoint, IconName } from '@/types/models';
 import {
   DELIVERY_MESSAGES,
   DROPOFF_MAP_DELTA,
@@ -34,6 +34,10 @@ interface DeliveryDetailViewProps {
   onLocationAction: () => void;
   explainerOpen: boolean;
   onExplainerAnswer: (go: boolean) => void;
+  // Set while the driver is asked about a low battery before pickup; null otherwise
+  battery: BatteryStatus | null;
+  onBatteryNotNow: () => void;
+  onBatteryStartAnyway: () => void;
   onAdvance: () => void;
   onRetry: () => void;
 }
@@ -53,6 +57,9 @@ export function DeliveryDetailView({
   onLocationAction,
   explainerOpen,
   onExplainerAnswer,
+  battery,
+  onBatteryNotNow,
+  onBatteryStartAnyway,
   onAdvance,
   onRetry,
 }: DeliveryDetailViewProps) {
@@ -129,6 +136,10 @@ export function DeliveryDetailView({
             <InlineAlert tone={alert.tone} title={alert.title}>
               {alert.message}
             </InlineAlert>
+          ) : null}
+
+          {battery ? (
+            <BatteryBanner status={battery} onCancel={onBatteryNotNow} onContinue={onBatteryStartAnyway} />
           ) : null}
 
           {location === 'sharing' ? (
