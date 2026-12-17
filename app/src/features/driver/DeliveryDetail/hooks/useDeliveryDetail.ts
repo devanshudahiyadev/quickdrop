@@ -5,20 +5,16 @@ import { Linking } from 'react-native';
 import { ApiError } from '@/api/errors';
 import { advance, getDelivery } from '@/api/deliveries.api';
 import { useIsTracking } from '@/hooks/useIsTracking';
+import { useBattery } from '@/hooks/useBattery';
 import { useRealtime } from '@/hooks/useRealtime';
 import { startSharing } from '@/lib/location';
 import type { SharingResult } from '@/lib/location';
 import type { DeliveryStatus, IconName } from '@/types/models';
 import { DELIVERY_MESSAGES, DELIVERY_NEXT_ACTION, QUERY_KEYS } from '@/utils/constant';
-import { deliveryErrorMessage, itemsLabel } from '@/utils/helper';
+import { deliveryErrorMessage, itemsLabel, needsBatteryWarning } from '@/utils/helper';
 
 export type DeliveryDetailStatus = 'loading' | 'error' | 'notFound' | 'ready';
 type Step = 'picked_up' | 'delivered';
-
-// Hook point (F10): the battery check. Return false to stop before the delivery is marked picked up.
-async function beforePickup(): Promise<boolean> {
-  return true;
-}
 
 interface Options {
   deliveryId: string;
@@ -38,6 +34,11 @@ export function useDeliveryDetail({ deliveryId, onDelivered }: Options) {
     filter: `id=eq.${deliveryId}`,
     invalidate: [QUERY_KEYS.delivery(deliveryId), QUERY_KEYS.deliveries],
   });
+
+  // A low battery or Low Power Mode asks the driver first (Not Now / Start Anyway). Unknown (-1) never does.
+  const battery = useBattery();
+  const [batteryAsked, setBatteryAsked] = useState(false);
+  const batteryLow = needsBatteryWarning(battery);
 
   const tracking = useIsTracking();
   const [sharingResult, setSharingResult] = useState<SharingResult | null>(null);
@@ -73,19 +74,9 @@ export function useDeliveryDetail({ deliveryId, onDelivered }: Options) {
     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.deliveries });
   };
   const mutation = useMutation({
-    // Resolves false when the battery check stopped the pickup
-    mutationFn: async (to: Step): Promise<boolean> => {
-      if (to === 'picked_up' && !(await beforePickup())) {
-        return false;
-      }
-      await advance(deliveryId, to);
-      return true;
-    },
+    mutationFn: (to: Step) => advance(deliveryId, to),
     onMutate: () => setError(null),
-    onSuccess: (moved, to) => {
-      if (!moved) {
-        return;
-      }
+    onSuccess: (_result, to) => {
       refresh();
       if (to === 'picked_up') {
         // After the pickup is saved: the pickup stands even if the driver declines to share
@@ -158,10 +149,25 @@ export function useDeliveryDetail({ deliveryId, onDelivered }: Options) {
     },
     explainerOpen,
     onExplainerAnswer: answer,
-    onAdvance: () => {
-      if (next && !mutation.isPending) {
-        mutation.mutate(next.to);
+    // Shown while the driver has been asked and the battery is still low; plugging in or Battery Saver
+    // turning off hides it by itself
+    battery: batteryAsked && batteryLow ? battery : null,
+    onBatteryNotNow: () => setBatteryAsked(false),
+    onBatteryStartAnyway: () => {
+      setBatteryAsked(false);
+      if (next?.to === 'picked_up' && !mutation.isPending) {
+        mutation.mutate('picked_up');
       }
+    },
+    onAdvance: () => {
+      if (!next || mutation.isPending) {
+        return;
+      }
+      if (next.to === 'picked_up' && batteryLow) {
+        setBatteryAsked(true);
+        return;
+      }
+      mutation.mutate(next.to);
     },
     retry: query.refetch,
   };

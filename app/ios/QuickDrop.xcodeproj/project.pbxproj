@@ -15,6 +15,8 @@
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		BAA22EB608B4264E4F36F99C /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 60433F2407A2DAE2908919DA /* GoogleService-Info.plist */; };
 		C9DE364C450EC5129FF636F4 /* Pods_QuickDrop.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E30BBD240A5DEBE6E94A35B9 /* Pods_QuickDrop.framework */; };
+		7A1B00012CA45674006654A1 /* BatteryModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1B00022CA45674006654A1 /* BatteryModule.swift */; };
+		7A1B00032CA45674006654A1 /* BatteryModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 7A1B00042CA45674006654A1 /* BatteryModule.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,6 +32,9 @@
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = QuickDrop/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		E30BBD240A5DEBE6E94A35B9 /* Pods_QuickDrop.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_QuickDrop.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		7A1B00022CA45674006654A1 /* BatteryModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BatteryModule.swift; path = QuickDrop/BatteryModule.swift; sourceTree = "<group>"; };
+		7A1B00042CA45674006654A1 /* BatteryModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = BatteryModule.m; path = QuickDrop/BatteryModule.m; sourceTree = "<group>"; };
+		7A1B00052CA45674006654A1 /* QuickDrop-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "QuickDrop-Bridging-Header.h"; path = "QuickDrop/QuickDrop-Bridging-Header.h"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -51,6 +56,9 @@
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				761780EC2CA45674006654EE /* AppDelegate.swift */,
 				761780EE2CA45674006654EF /* SceneDelegate.swift */,
+				7A1B00022CA45674006654A1 /* BatteryModule.swift */,
+				7A1B00042CA45674006654A1 /* BatteryModule.m */,
+				7A1B00052CA45674006654A1 /* QuickDrop-Bridging-Header.h */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
@@ -339,6 +347,8 @@
 			files = (
 				761780ED2CA45674006654EE /* AppDelegate.swift in Sources */,
 				761780EF2CA45674006654EF /* SceneDelegate.swift in Sources */,
+				7A1B00012CA45674006654A1 /* BatteryModule.swift in Sources */,
+				7A1B00032CA45674006654A1 /* BatteryModule.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -370,6 +380,7 @@
 				PRODUCT_NAME = QuickDrop;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "QuickDrop/QuickDrop-Bridging-Header.h";
 				SWIFT_INCLUDE_PATHS = "$(inherited) ${SYMROOT}/${CONFIGURATION}${EFFECTIVE_PLATFORM_NAME}/";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
@@ -402,6 +413,7 @@
 				PRODUCT_NAME = QuickDrop;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "QuickDrop/QuickDrop-Bridging-Header.h";
 				SWIFT_INCLUDE_PATHS = "$(inherited) ${SYMROOT}/${CONFIGURATION}${EFFECTIVE_PLATFORM_NAME}/";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";

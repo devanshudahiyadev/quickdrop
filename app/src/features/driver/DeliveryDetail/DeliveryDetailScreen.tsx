@@ -34,6 +34,9 @@ export function DeliveryDetailScreen({ navigation, route }: Props) {
       onLocationAction={detail.onLocationAction}
       explainerOpen={detail.explainerOpen}
       onExplainerAnswer={detail.onExplainerAnswer}
+      battery={detail.battery}
+      onBatteryNotNow={detail.onBatteryNotNow}
+      onBatteryStartAnyway={detail.onBatteryStartAnyway}
       onAdvance={detail.onAdvance}
       onRetry={detail.retry}
     />

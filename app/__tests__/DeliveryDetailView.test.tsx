@@ -28,6 +28,9 @@ const BASE: Parameters<typeof DeliveryDetailView>[0] = {
   onLocationAction: jest.fn(),
   explainerOpen: false,
   onExplainerAnswer: jest.fn(),
+  battery: null,
+  onBatteryNotNow: jest.fn(),
+  onBatteryStartAnyway: jest.fn(),
   onAdvance: jest.fn(),
   onRetry: jest.fn(),
 };
@@ -178,6 +181,35 @@ describe('DeliveryDetailView: location sharing', () => {
     const go = buttonsOf(renderer).find(b => labelOf(b) === 'Continue');
     await act(async () => go?.props.onPress());
     expect(onExplainerAnswer).toHaveBeenCalledWith(true);
+    await act(async () => renderer.unmount());
+  });
+
+  it('shows no battery banner unless the driver was asked', async () => {
+    const renderer = await render();
+    expect(texts(renderer)).not.toContain('Battery at');
+    expect(texts(renderer)).not.toContain('Low Power Mode');
+    await act(async () => renderer.unmount());
+  });
+
+  it('shows the low battery banner with Not Now and Start Anyway, and passes the taps on', async () => {
+    const onBatteryNotNow = jest.fn();
+    const onBatteryStartAnyway = jest.fn();
+    const renderer = await render({
+      battery: { level: 14, isLowPowerMode: false },
+      onBatteryNotNow,
+      onBatteryStartAnyway,
+    });
+    expect(texts(renderer)).toContain('Battery at 14%');
+    await act(async () => buttonsOf(renderer).find(b => labelOf(b) === 'Not Now')?.props.onPress());
+    expect(onBatteryNotNow).toHaveBeenCalledTimes(1);
+    await act(async () => buttonsOf(renderer).find(b => labelOf(b) === 'Start Anyway')?.props.onPress());
+    expect(onBatteryStartAnyway).toHaveBeenCalledTimes(1);
+    await act(async () => renderer.unmount());
+  });
+
+  it('names Low Power Mode when the level is fine or unknown', async () => {
+    const renderer = await render({ battery: { level: -1, isLowPowerMode: true } });
+    expect(texts(renderer)).toContain('Low Power Mode is on');
     await act(async () => renderer.unmount());
   });
 });

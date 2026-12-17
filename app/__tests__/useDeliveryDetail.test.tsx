@@ -13,12 +13,14 @@ const mockAdvance = jest.fn();
 const mockUseRealtime = jest.fn();
 const mockStartSharing = jest.fn();
 let mockTracking = false;
+let mockBattery = { level: 80, isLowPowerMode: false };
 
 jest.mock('@/api/deliveries.api', () => ({
   getDelivery: (id: string) => mockGetDelivery(id),
   advance: (id: string, to: string) => mockAdvance(id, to),
 }));
 jest.mock('@/lib/location', () => ({ startSharing: (...a: unknown[]) => mockStartSharing(...a) }));
+jest.mock('@/hooks/useBattery', () => ({ useBattery: () => mockBattery }));
 jest.mock('@/hooks/useIsTracking', () => ({ useIsTracking: () => mockTracking }));
 jest.mock('@/hooks/useRealtime', () => ({ useRealtime: (o: unknown) => mockUseRealtime(o) }));
 
@@ -70,6 +72,7 @@ beforeEach(() => {
   mockGetDelivery.mockResolvedValue(BASE);
   mockAdvance.mockResolvedValue(undefined);
   mockTracking = false;
+  mockBattery = { level: 80, isLowPowerMode: false };
   mockStartSharing.mockResolvedValue('started');
 });
 
@@ -374,5 +377,82 @@ describe('useDeliveryDetail: sharing the driver location', () => {
     await unmount();
     await flush();
     expect(answer).toBe(false);
+  });
+});
+
+describe('useDeliveryDetail: battery check before pickup', () => {
+  const lowBattery = { level: 15, isLowPowerMode: false };
+
+  it('asks first when the battery is low, and does not mark picked up yet', async () => {
+    mockBattery = lowBattery;
+    const { result } = await render();
+    await flush();
+    await act(async () => result.current.onAdvance());
+    expect(mockAdvance).not.toHaveBeenCalled();
+    expect(result.current.battery).toEqual(lowBattery);
+  });
+
+  it('asks in Low Power Mode at any level', async () => {
+    mockBattery = { level: 90, isLowPowerMode: true };
+    const { result } = await render();
+    await flush();
+    await act(async () => result.current.onAdvance());
+    expect(mockAdvance).not.toHaveBeenCalled();
+    expect(result.current.battery).not.toBeNull();
+  });
+
+  it('goes straight ahead on a healthy battery, and never asks when the level is unknown', async () => {
+    mockBattery = { level: -1, isLowPowerMode: false };
+    const { result } = await render();
+    await flush();
+    await act(async () => result.current.onAdvance());
+    await flush();
+    expect(result.current.battery).toBeNull();
+    expect(mockAdvance).toHaveBeenCalledWith('d-1', 'picked_up');
+  });
+
+  it('Not Now closes the question and leaves the delivery as it is', async () => {
+    mockBattery = lowBattery;
+    const { result } = await render();
+    await flush();
+    await act(async () => result.current.onAdvance());
+    await act(async () => result.current.onBatteryNotNow());
+    expect(result.current.battery).toBeNull();
+    expect(mockAdvance).not.toHaveBeenCalled();
+    expect(mockStartSharing).not.toHaveBeenCalled();
+  });
+
+  it('Start Anyway marks picked up, then the location explainer follows as usual', async () => {
+    mockBattery = lowBattery;
+    const { result } = await render();
+    await flush();
+    mockGetDelivery.mockResolvedValue({ ...BASE, status: 'picked_up' });
+    await act(async () => result.current.onAdvance());
+    await act(async () => result.current.onBatteryStartAnyway());
+    await flush();
+    expect(mockAdvance).toHaveBeenCalledWith('d-1', 'picked_up');
+    expect(mockStartSharing).toHaveBeenCalledTimes(1);
+    expect(result.current.battery).toBeNull();
+  });
+
+  it('hides the question by itself when the level rises to 20 or Battery Saver turns off', async () => {
+    mockBattery = lowBattery;
+    const { result, update } = await render();
+    await flush();
+    await act(async () => result.current.onAdvance());
+    expect(result.current.battery).not.toBeNull();
+    mockBattery = { level: 20, isLowPowerMode: false };
+    await update();
+    expect(result.current.battery).toBeNull();
+  });
+
+  it('never asks before Mark Delivered', async () => {
+    mockGetDelivery.mockResolvedValue({ ...BASE, status: 'picked_up' });
+    mockBattery = lowBattery;
+    const { result } = await render();
+    await flush();
+    await act(async () => result.current.onAdvance());
+    await flush();
+    expect(mockAdvance).toHaveBeenCalledWith('d-1', 'delivered');
   });
 });

@@ -1,7 +1,14 @@
 // Order Detail UI: props in, callbacks out
 import { useMemo } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { Button, InlineAlert, PriceSummary, StateView, StatusBadge, StatusTimeline } from '@/components';
+import {
+  Button,
+  InlineAlert,
+  PriceSummary,
+  StateView,
+  StatusBadge,
+  StatusTimeline,
+} from '@/components';
 import { makeStyles } from '@/features/orders/OrderDetail/OrderDetail.styles';
 import type {
   OrderDetailAlert,
@@ -20,7 +27,9 @@ interface OrderDetailViewProps {
   alert: OrderDetailAlert | null;
   canTrack: boolean;
   canCancel: boolean;
-  times: Partial<Record<'confirmed' | 'assigned' | 'picked_up' | 'delivered', string>>;
+  times: Partial<
+    Record<'confirmed' | 'assigned' | 'picked_up' | 'delivered', string>
+  >;
   cancelNote?: string;
   items: { id: string; label: string; amountCents: Cents }[];
   summaryLines: { label: string; amountCents: Cents }[];
@@ -78,7 +87,8 @@ export function OrderDetailView({
             <Text
               style={styles.headline}
               accessibilityRole="header"
-              maxFontSizeMultiplier={MAX_FONT_SCALE}>
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+            >
               {headline}
             </Text>
             <StatusBadge status={badgeStatus} />
@@ -101,7 +111,11 @@ export function OrderDetailView({
         ) : null}
 
         <View style={[styles.card, styles.timeline]}>
-          <StatusTimeline status={badgeStatus} times={times} cancelNote={cancelNote} />
+          <StatusTimeline
+            status={badgeStatus}
+            times={times}
+            cancelNote={cancelNote}
+          />
         </View>
 
         <View style={styles.card}>
@@ -110,16 +124,29 @@ export function OrderDetailView({
               key={item.id}
               style={styles.itemRow}
               accessible
-              accessibilityLabel={`${item.label}, ${money(item.amountCents)}`}>
-              <Text style={styles.itemLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+              accessibilityLabel={`${item.label}, ${money(item.amountCents)}`}
+            >
+              <Text
+                style={styles.itemLabel}
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+              >
                 {item.label}
               </Text>
-              <Text style={styles.itemAmount} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+              <Text
+                style={styles.itemAmount}
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+              >
                 {money(item.amountCents)}
               </Text>
             </View>
           ))}
-          <PriceSummary lines={summaryLines} totalCents={totalCents} totalLabel={totalLabel} />
+          <View style={styles.cardPad}>
+            <PriceSummary
+              lines={summaryLines}
+              totalCents={totalCents}
+              totalLabel={totalLabel}
+            />
+          </View>
         </View>
 
         {canCancel ? (
