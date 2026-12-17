@@ -217,6 +217,7 @@ export const DELIVERY_MESSAGES = {
   cancelled: 'This order was cancelled by the customer.',
   notFound: "We couldn't find this delivery.",
   customerFallback: 'Customer',
+  navigate: 'Navigate',
 } as const;
 // Friendly text for the Postgres codes advance_delivery raises
 export const DELIVERY_ERRORS = {

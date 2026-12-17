@@ -14,6 +14,7 @@ import {
   itemsLabel,
   maskPhone,
   money,
+  navigationUrls,
   needsBatteryWarning,
   thumbToneFor,
   toneColors,
@@ -189,5 +190,26 @@ describe('formatCountdown', () => {
     [24.9, '0:24'],
   ])('formats %s seconds as %s', (seconds, expected) => {
     expect(formatCountdown(seconds)).toBe(expected);
+  });
+});
+
+describe('navigationUrls', () => {
+  it('builds the Google Maps navigation link on Android, with a web fallback', () => {
+    expect(navigationUrls('android', 43.6532, -79.3832)).toEqual({
+      primary: 'google.navigation:q=43.6532,-79.3832',
+      fallback: 'https://www.google.com/maps/dir/?api=1&destination=43.6532,-79.3832',
+    });
+  });
+
+  it('builds the Apple Maps link on iOS, with a web fallback', () => {
+    expect(navigationUrls('ios', 43.6532, -79.3832)).toEqual({
+      primary: 'maps://?daddr=43.6532,-79.3832',
+      fallback: 'https://maps.apple.com/?daddr=43.6532,-79.3832',
+    });
+  });
+
+  it('keeps negative and whole-number coordinates as they are', () => {
+    expect(navigationUrls('android', -33, 151).primary).toBe('google.navigation:q=-33,151');
+    expect(navigationUrls('ios', 0, -0.5).primary).toBe('maps://?daddr=0,-0.5');
   });
 });

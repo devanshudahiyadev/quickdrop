@@ -31,6 +31,9 @@ interface DeliveryDetailViewProps {
   location: 'sharing' | 'off' | null;
   // Location access is blocked in system settings
   locationBlocked: boolean;
+  // Directions to the drop-off in the maps app
+  canNavigate: boolean;
+  onNavigate: () => void;
   onLocationAction: () => void;
   explainerOpen: boolean;
   onExplainerAnswer: (go: boolean) => void;
@@ -54,6 +57,8 @@ export function DeliveryDetailView({
   advancing,
   location,
   locationBlocked,
+  canNavigate,
+  onNavigate,
   onLocationAction,
   explainerOpen,
   onExplainerAnswer,
@@ -103,6 +108,9 @@ export function DeliveryDetailView({
                 latitudeDelta: DROPOFF_MAP_DELTA,
                 longitudeDelta: DROPOFF_MAP_DELTA,
               }}
+              // Only shows the blue dot when location is already allowed; it never asks
+              showsUserLocation
+              showsMyLocationButton={false}
               scrollEnabled={false}
               zoomEnabled={false}
               rotateEnabled={false}
@@ -114,6 +122,16 @@ export function DeliveryDetailView({
         ) : null}
 
         <View style={styles.body}>
+          {canNavigate ? (
+            <Button
+              variant="secondary"
+              icon="pin"
+              block
+              onPress={onNavigate}>
+              {DELIVERY_MESSAGES.navigate}
+            </Button>
+          ) : null}
+
           <View style={styles.drop}>
             <View style={styles.dropHead}>
               <Text style={styles.label} maxFontSizeMultiplier={MAX_FONT_SCALE}>

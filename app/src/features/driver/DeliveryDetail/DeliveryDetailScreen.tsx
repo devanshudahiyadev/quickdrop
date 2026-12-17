@@ -31,6 +31,8 @@ export function DeliveryDetailScreen({ navigation, route }: Props) {
       advancing={detail.advancing}
       location={detail.location}
       locationBlocked={detail.locationBlocked}
+      canNavigate={detail.canNavigate}
+      onNavigate={detail.onNavigate}
       onLocationAction={detail.onLocationAction}
       explainerOpen={detail.explainerOpen}
       onExplainerAnswer={detail.onExplainerAnswer}

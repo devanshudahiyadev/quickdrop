@@ -23,6 +23,8 @@ Things to know when testing:
   app is killed (Android keeps the notification's service, but nothing is left to send positions). Open the app
   again and sharing resumes by itself if a delivery is still picked up.
 - **The route on the customer's map is a straight line** between the driver and the drop-off, not a road route.
+- **Drivers get directions through the Navigate button** on Delivery Detail, which opens Google Maps (Android) or
+  Apple Maps (iOS) to the drop-off. The map on that screen also shows the driver's own dot when location is allowed.
 - Android emulator: set the driver's position with `adb emu geo fix <longitude> <latitude>` (for example
   `adb emu geo fix -79.3832 43.6525`). iOS Simulator: Features > Location.
 - Demo without a phone: mark a delivery picked up as driver1, then run `deno task simulate:route` (needs
@@ -65,6 +67,8 @@ expiry date (e.g. 12/34), any 3-digit CVC and any postal code.
 
 ## What is not finished
 
+- A road route on the customer's Track Order instead of the straight line: call the Google Routes API from an Edge
+  Function (so the key stays on the server) and draw the returned path with a `Polyline`.
 - Closing Checkout without paying leaves a `pending_payment` order behind (each time Checkout opens it
   creates one). Orders hides pending ones older than 30 minutes. A follow-up could call `cancel-order` on Close.
 
