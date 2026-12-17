@@ -88,6 +88,6 @@ Source of truth: `supabase/migrations/0001`–`0004`, `supabase/functions/`, `su
 | pgTAP `order_items.test.sql` | 9 | items follow their order: owner, other customer, own and other driver, anon, password-only |
 | pgTAP `driver_deliveries.test.sql` | 14 | name shapes, position only while active, cancelled excluded, own vs other driver, customer, password-only, stale step and anon refused |
 | pgTAP `register_device_token.test.sql` | 13 | new, repeated and taken-over tokens, other tokens untouched, customer, password-only and anon refused |
-| pgTAP `order_tracking.test.sql` | 16 | driver name for the own order only, name shapes, refusals, server-set location time |
+| pgTAP `order_tracking.test.sql` | 19 | driver name for the own order only, name shapes, refusals, server-set location time, a customer reads only their own driver's position |
 | pgTAP `push.test.sql` | 11 | publication, trigger, queued request, private settings access |
 - Run: `supabase db reset && supabase test db && deno test --allow-env supabase/functions/_shared`

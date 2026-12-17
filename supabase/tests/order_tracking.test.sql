@@ -1,6 +1,6 @@
 -- order_driver_name, display_name and the server-set location time
 begin;
-select plan(16);
+select plan(19);
 
 create schema tests;
 
@@ -91,6 +91,35 @@ select lives_ok(
 reset role;
 select ok((select recorded_at = now() and lat = 43.67 from driver_locations where driver_id = 'd1d1d1d1-0000-0000-0000-0000000000d1'),
   'the app''s upsert gets the server time and keeps the new position');
+
+-- ===== Who can read a driver's position: only the customer whose order that driver is delivering =====
+insert into auth.users (id, email) values ('d2d2d2d2-0000-0000-0000-0000000000d2', 'd2@ot.local');
+insert into profiles (id, role, full_name, phone) values
+  ('d2d2d2d2-0000-0000-0000-0000000000d2', 'driver', 'Lee Walker', '+15550004004');
+insert into deliveries (id, order_id, driver_id, status) values
+  ('e2e2e2e2-0000-0000-0000-0000000000e2', '0b0b0b0b-0000-0000-0000-0000000000b2', 'd2d2d2d2-0000-0000-0000-0000000000d2', 'picked_up');
+insert into driver_locations (driver_id, lat, lng) values ('d2d2d2d2-0000-0000-0000-0000000000d2', 43.70, -79.40);
+
+select tests.act_as('c1c1c1c1-0000-0000-0000-0000000000c1', array['password','otp']);
+set local role authenticated;
+select results_eq($$select driver_id from driver_locations$$,
+  $$values ('d1d1d1d1-0000-0000-0000-0000000000d1'::uuid)$$,
+  'with two drivers on the road, a customer reads only their own driver''s position');
+
+reset role;
+select tests.act_as('c2c2c2c2-0000-0000-0000-0000000000c2', array['password','otp']);
+set local role authenticated;
+select results_eq($$select driver_id from driver_locations$$,
+  $$values ('d2d2d2d2-0000-0000-0000-0000000000d2'::uuid)$$,
+  'the other customer reads only theirs');
+
+-- Their driver delivers: the position disappears for them, the other customer is unaffected
+reset role;
+update deliveries set status = 'delivered' where id = 'e2e2e2e2-0000-0000-0000-0000000000e2';
+select tests.act_as('c2c2c2c2-0000-0000-0000-0000000000c2', array['password','otp']);
+set local role authenticated;
+select is((select count(*)::int from driver_locations), 0, 'once their own delivery is delivered a customer reads no position at all');
+reset role;
 
 select * from finish();
 rollback;
