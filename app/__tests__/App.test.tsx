@@ -12,6 +12,10 @@ jest.mock('react-native-safe-area-context', () =>
 jest.mock('@stripe/stripe-react-native', () => ({
   StripeProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
+jest.mock('react-native-maps', () => {
+  const { View } = jest.requireActual('react-native');
+  return { __esModule: true, default: View, Marker: View };
+});
 jest.mock('react-native-config', () => ({ __esModule: true, default: {} }));
 jest.mock('@react-native-firebase/messaging', () => ({
   getMessaging: jest.fn(),

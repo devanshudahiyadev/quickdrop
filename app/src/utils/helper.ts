@@ -1,9 +1,11 @@
 // Shared helpers (pure)
 import {
   CANCELLABLE_STATUSES,
+  DELIVERY_ERRORS,
   DRIVER_SPEED_KMH,
   LOW_BATTERY_PERCENT,
   MONTHS,
+  NEW_TAG_MS,
   PAST_STATUSES,
   PENDING_HIDE_MS,
   STALE_AFTER_MS,
@@ -182,4 +184,39 @@ export function formatPlacedAt(iso: string, now: Date | number): string {
     return 'Yesterday';
   }
   return `${MONTHS[date.getMonth()]} ${date.getDate()}`;
+}
+
+// Assigned in the last minute (a small clock skew counts as new)
+export function isNewDelivery(assignedAt: string, now: Date | number): boolean {
+  const assigned = Date.parse(assignedAt);
+  if (Number.isNaN(assigned)) {
+    return false;
+  }
+  const nowMs = typeof now === 'number' ? now : now.getTime();
+  return nowMs - assigned < NEW_TAG_MS;
+}
+
+// Same calendar day in the device's time zone
+export function isDeliveredToday(deliveredAt: string | null, now: Date | number): boolean {
+  if (!deliveredAt) {
+    return false;
+  }
+  const delivered = new Date(deliveredAt);
+  return !Number.isNaN(delivered.getTime()) && sameDay(delivered, new Date(now));
+}
+
+// "Sam Taylor" -> "Sam T."; one word is kept as it is
+export function shortName(fullName: string): string {
+  const words = fullName.trim().split(/\s+/).filter(Boolean);
+  if (words.length < 2) {
+    return words[0] ?? '';
+  }
+  return `${words[0]} ${words[words.length - 1][0].toUpperCase()}.`;
+}
+
+// Postgres codes come from advance_delivery; 'network' is set by the API for a failed request
+export function deliveryErrorMessage(code: string): string {
+  return code in DELIVERY_ERRORS
+    ? DELIVERY_ERRORS[code as keyof typeof DELIVERY_ERRORS]
+    : DELIVERY_ERRORS.fallback;
 }

@@ -15,10 +15,11 @@ function Tabs() {
 
   return (
     <Tab.Navigator screenOptions={options}>
+      {/* The Deliveries view draws its own large title, so its tab header is hidden */}
       <Tab.Screen
         name="Deliveries"
         component={DeliveriesScreen}
-        options={{ tabBarIcon: tabIcon('scooter') }}
+        options={{ headerShown: false, tabBarIcon: tabIcon('scooter') }}
       />
       <Tab.Screen name="Account" component={AccountScreen} options={{ tabBarIcon: tabIcon('user') }} />
     </Tab.Navigator>

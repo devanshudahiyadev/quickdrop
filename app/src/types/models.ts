@@ -125,3 +125,30 @@ export interface OrderDetailData {
   items: OrderLineItem[];
   delivery: DeliveryInfo | null;
 }
+
+// A delivery on the driver's list, with the times the list needs
+export interface DriverDelivery extends DeliverySummary {
+  assignedAt: string;
+  deliveredAt: string | null;
+}
+
+export interface DeliveryItem {
+  name: string;
+  quantity: number;
+}
+
+// One delivery with its order. `customer` and `dropoff` are null when the server withholds them
+// (the position is only given while the delivery is assigned or picked up).
+export interface DeliveryDetailData {
+  id: string;
+  number: string;
+  status: DeliveryStatus;
+  address: string;
+  customer: string | null;
+  itemCount: number;
+  items: DeliveryItem[];
+  dropoff: GeoPoint | null;
+  assignedAt: string;
+  pickedUpAt: string | null;
+  deliveredAt: string | null;
+}
