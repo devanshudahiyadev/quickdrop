@@ -11,9 +11,11 @@ const mockRpc = jest.fn();
 const mockMaybeSingle = jest.fn();
 const mockSignOut = jest.fn();
 const mockUnregisterPush = jest.fn();
+const mockStopSharing = jest.fn();
 let listener: AuthListener;
 const mockUnsubscribe = jest.fn();
 
+jest.mock('@/lib/location', () => ({ stopSharing: () => mockStopSharing() }));
 jest.mock('@/lib/push', () => ({ unregisterPush: () => mockUnregisterPush() }));
 jest.mock('@/lib/supabase', () => ({
   supabase: {
@@ -46,6 +48,7 @@ beforeEach(() => {
   queryClient.clear();
   mockSignOut.mockResolvedValue({ error: null });
   mockUnregisterPush.mockResolvedValue(undefined);
+  mockStopSharing.mockResolvedValue(undefined);
 });
 
 describe('useSession', () => {
@@ -196,6 +199,9 @@ describe('useSession', () => {
     const { result } = await renderHook(() => useSession(), wrapper);
     await emit('SIGNED_IN', session('otp-token'));
     const order: string[] = [];
+    mockStopSharing.mockImplementation(async () => {
+      order.push('stopSharing');
+    });
     mockUnregisterPush.mockImplementation(async () => {
       order.push('unregister');
     });
@@ -205,7 +211,7 @@ describe('useSession', () => {
     await act(async () => {
       await result.current.signOut();
     });
-    expect(order).toEqual(['unregister', 'signOut']);
+    expect(order).toEqual(['stopSharing', 'unregister', 'signOut']);
   });
 
   it('does not touch push for a customer or a session that is not fully signed in', async () => {
@@ -220,6 +226,7 @@ describe('useSession', () => {
       await result.current.signOut();
     });
     expect(mockUnregisterPush).not.toHaveBeenCalled();
+    expect(mockStopSharing).not.toHaveBeenCalled();
     expect(mockSignOut).toHaveBeenCalled();
   });
 

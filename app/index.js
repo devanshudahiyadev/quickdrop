@@ -14,5 +14,8 @@ import { name as appName } from './app.json';
 setBackgroundMessageHandler(getMessaging(), async () => {});
 // A tap on a banner the app displayed earlier, after the app went to the background
 notifee.onBackgroundEvent(onNotificationEvent);
+// Location sharing runs as an Android foreground service. The work happens in the app's own JavaScript
+// (lib/location.ts), so the service only has to stay alive until stopForegroundService is called.
+notifee.registerForegroundService(() => new Promise(() => {}));
 
 AppRegistry.registerComponent(appName, () => App);

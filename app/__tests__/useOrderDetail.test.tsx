@@ -42,6 +42,7 @@ const withDelivery = (
   ...BASE,
   ...over,
   delivery: {
+    driverId: 'drv-1',
     status,
     assignedAt: new Date(2026, 11, 16, 18, 13).toISOString(),
     pickedUpAt: status === 'assigned' ? null : new Date(2026, 11, 16, 18, 24).toISOString(),

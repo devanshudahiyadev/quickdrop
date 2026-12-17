@@ -37,6 +37,7 @@ describe('getOrderStatus', () => {
 });
 
 const DELIVERY = {
+  driver_id: 'drv-1',
   status: 'assigned',
   assigned_at: '2026-12-16T18:13:00Z',
   picked_up_at: null,
@@ -80,6 +81,7 @@ describe('getMyOrders', () => {
       itemCount: 3,
       createdAt: '2026-12-16T18:12:00Z',
       delivery: {
+        driverId: 'drv-1',
         status: 'assigned',
         assignedAt: '2026-12-16T18:13:00Z',
         pickedUpAt: null,

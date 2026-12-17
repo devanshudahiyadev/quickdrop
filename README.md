@@ -12,6 +12,23 @@ New-delivery pushes reach a driver's phone even when the app is closed. On some 
 Oppo, Samsung and others) the battery saver stops a closed app from receiving them. If a push does not
 arrive after the app was killed, open Settings > Apps > QuickDrop > Battery and set it to **Unrestricted**.
 
+### Live location and tracking
+After Mark Picked Up the driver app shares its position so the customer can follow the delivery on Track Order.
+Android shows an ongoing "Sharing your location" notification while it runs; it keeps going when the
+phone is locked or another app is open. Choose **While using the app** on Android (sharing is started while
+the app is open and then runs as a foreground service) or **Always** on iOS. Sharing stops when the driver's last picked-up delivery is delivered.
+
+Things to know when testing:
+- **Swiping the app away stops sharing.** The position is uploaded by the app's own code, which ends when the
+  app is killed (Android keeps the notification's service, but nothing is left to send positions). Open the app
+  again and sharing resumes by itself if a delivery is still picked up.
+- **The route on the customer's map is a straight line** between the driver and the drop-off, not a road route.
+- Android emulator: set the driver's position with `adb emu geo fix <longitude> <latitude>` (for example
+  `adb emu geo fix -79.3832 43.6525`). iOS Simulator: Features > Location.
+- Demo without a phone: mark a delivery picked up as driver1, then run `deno task simulate:route` (needs
+  `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `DEMO_PASSWORD` in the environment; `DRIVER_EMAIL` and `DRIVER_OTP`
+  default to driver1). Do not run it while a phone is also sharing as the same driver.
+
 ## Test accounts
 
 Four fixed users exist on the cloud project (created by `scripts/seed-users.ts`). Signing in is two steps:

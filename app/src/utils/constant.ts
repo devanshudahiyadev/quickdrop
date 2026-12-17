@@ -124,6 +124,9 @@ export const QUERY_KEYS = {
   order: (orderId: string) => ['order', orderId] as const,
   deliveries: ['deliveries'] as const,
   delivery: (deliveryId: string) => ['delivery', deliveryId] as const,
+  driverLocation: (driverId: string) => ['driver-location', driverId] as const,
+  driverName: (orderId: string) => ['driver-name', orderId] as const,
+  dropoff: ['dropoff'] as const,
 };
 
 // Orders
@@ -238,3 +241,48 @@ export const PUSH_MESSAGES = {
   denied: "You won't hear about new deliveries. Turn them on in Settings.",
   openSettings: 'Open Settings',
 } as const;
+
+// Live location (driver)
+export const TRACKING_CHANNEL = { id: 'tracking', name: 'Location sharing' } as const;
+// At most one upload per this long, and the first upload waits for a fix
+export const LOCATION_UPLOAD_MS = 5_000;
+// A driver who stands still gets no new fixes (distanceFilter), so the last position is sent again this
+// often. Without it the customer would see "Last seen" after STALE_AFTER_MS although the driver is fine.
+export const LOCATION_HEARTBEAT_MS = 15_000;
+// How often the upload timer checks whether an upload is due
+export const LOCATION_TICK_MS = 1_000;
+export const LOCATION_DISTANCE_FILTER_M = 15;
+export const LOCATION_MESSAGES = {
+  notificationTitle: 'Sharing your location',
+  notificationBody: 'The customer can follow this delivery. Sharing stops when you mark it delivered.',
+  bannerSharing: 'Sharing live location with the customer. Keeps running when the app is in the background.',
+  offTitle: 'Live location is off',
+  off: "The customer can't follow this delivery. Share your location so they can.",
+  deniedOff: "Location access is blocked. Turn it on in Settings so the customer can follow this delivery.",
+  shareAction: 'Share Location',
+  settingsAction: 'Open Settings',
+  explainerTitle: 'Share your location with the customer',
+  explainerBody:
+    "While you're delivering, QuickDrop shares your live position so the customer can follow the delivery. Sharing starts when you mark an order picked up and stops when it is delivered.",
+  explainerAndroid: 'Next your phone will ask for location access. Choose "While using the app". Sharing keeps working when you switch apps or lock the screen.',
+  explainerIos: 'Next your phone will ask for location access. Choose "Always" so sharing keeps working when you switch apps or lock the screen.',
+  explainerContinue: 'Continue',
+  explainerNotNow: 'Not Now',
+} as const;
+
+// Track Order (customer)
+// The driver marker glides to each new position over this long
+export const DRIVER_MOVE_MS = 1_000;
+export const ROUTE_LINE_WIDTH = 5;
+export const ROUTE_CASING_WIDTH = 9;
+export const TRACK_MESSAGES = {
+  waiting: 'Waiting for the driver’s location',
+  arrivingIn: 'Arriving in',
+  arrivalLate: 'Estimated arrival (may be late)',
+  arrivalUnknown: '—',
+  notFound: "We couldn't find this order.",
+  backToOrder: 'Back to order',
+} as const;
+
+// The small bar at the top of a bottom sheet (design: 36 x 5)
+export const SHEET_GRABBER = { width: 36, height: 5 } as const;

@@ -1,0 +1,13 @@
+// The current time, refreshed every second, for labels that count up ("Updated 4 s ago")
+import { useEffect, useState } from 'react';
+
+export function useNow(intervalMs = 1_000): number {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), intervalMs);
+    return () => clearInterval(timer);
+  }, [intervalMs]);
+
+  return now;
+}

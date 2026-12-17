@@ -88,6 +88,7 @@ export interface BatteryStatus {
 
 // Delivery times as the server stored them (ISO strings, null until the step happens)
 export interface DeliveryInfo {
+  driverId: string;
   status: DeliveryStatus;
   assignedAt: string;
   pickedUpAt: string | null;

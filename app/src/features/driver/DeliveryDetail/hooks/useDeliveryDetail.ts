@@ -1,9 +1,13 @@
 // Delivery Detail data: one delivery, Realtime refresh, and the status change
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Linking } from 'react-native';
 import { ApiError } from '@/api/errors';
 import { advance, getDelivery } from '@/api/deliveries.api';
+import { useIsTracking } from '@/hooks/useIsTracking';
 import { useRealtime } from '@/hooks/useRealtime';
+import { startSharing } from '@/lib/location';
+import type { SharingResult } from '@/lib/location';
 import type { DeliveryStatus, IconName } from '@/types/models';
 import { DELIVERY_MESSAGES, DELIVERY_NEXT_ACTION, QUERY_KEYS } from '@/utils/constant';
 import { deliveryErrorMessage, itemsLabel } from '@/utils/helper';
@@ -15,9 +19,6 @@ type Step = 'picked_up' | 'delivered';
 async function beforePickup(): Promise<boolean> {
   return true;
 }
-
-// Hook point (F9): start sharing the driver's location once the delivery is marked picked up.
-async function afterPickup(): Promise<void> {}
 
 interface Options {
   deliveryId: string;
@@ -38,6 +39,35 @@ export function useDeliveryDetail({ deliveryId, onDelivered }: Options) {
     invalidate: [QUERY_KEYS.delivery(deliveryId), QUERY_KEYS.deliveries],
   });
 
+  const tracking = useIsTracking();
+  const [sharingResult, setSharingResult] = useState<SharingResult | null>(null);
+  const [startingShare, setStartingShare] = useState(false);
+  const [explainerOpen, setExplainerOpen] = useState(false);
+  const answerExplainer = useRef<((go: boolean) => void) | null>(null);
+
+  // The explainer is a sheet the screen shows; this waits for the driver's answer
+  const explain = () =>
+    new Promise<boolean>(resolve => {
+      answerExplainer.current = resolve;
+      setExplainerOpen(true);
+    });
+  const answer = (go: boolean) => {
+    answerExplainer.current?.(go);
+    answerExplainer.current = null;
+    setExplainerOpen(false);
+  };
+  // A pending explainer must not stay unanswered if the screen goes away
+  useEffect(() => () => answerExplainer.current?.(false), []);
+
+  const shareLocation = async () => {
+    setStartingShare(true);
+    try {
+      setSharingResult(await startSharing(explain));
+    } finally {
+      setStartingShare(false);
+    }
+  };
+
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.delivery(deliveryId) });
     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.deliveries });
@@ -49,9 +79,6 @@ export function useDeliveryDetail({ deliveryId, onDelivered }: Options) {
         return false;
       }
       await advance(deliveryId, to);
-      if (to === 'picked_up') {
-        await afterPickup();
-      }
       return true;
     },
     onMutate: () => setError(null),
@@ -60,6 +87,10 @@ export function useDeliveryDetail({ deliveryId, onDelivered }: Options) {
         return;
       }
       refresh();
+      if (to === 'picked_up') {
+        // After the pickup is saved: the pickup stands even if the driver declines to share
+        shareLocation();
+      }
       if (to === 'delivered' && query.data) {
         onDelivered(query.data.number);
       }
@@ -83,6 +114,11 @@ export function useDeliveryDetail({ deliveryId, onDelivered }: Options) {
   const next =
     current === 'assigned' || current === 'picked_up' ? DELIVERY_NEXT_ACTION[current] : null;
   const cancelled = current === 'cancelled';
+  // While picked up the customer follows the driver: say whether that is working. Nothing is said
+  // while the explainer or the system prompt is still being answered.
+  const location: 'sharing' | 'off' | null =
+    current !== 'picked_up' ? null : tracking ? 'sharing' : startingShare ? null : 'off';
+  const locationBlocked = sharingResult === 'denied';
 
   // A server error wins; otherwise a cancelled order explains why there is nothing to do
   const alert: { tone: 'danger' | 'warning'; title: string; message: string } | null = error
@@ -110,6 +146,18 @@ export function useDeliveryDetail({ deliveryId, onDelivered }: Options) {
       : null,
     advancing: mutation.isPending,
     alert,
+    location,
+    locationBlocked,
+    // Blocked in system settings: only Settings can fix it; otherwise ask again
+    onLocationAction: () => {
+      if (locationBlocked) {
+        Linking.openSettings();
+      } else {
+        shareLocation();
+      }
+    },
+    explainerOpen,
+    onExplainerAnswer: answer,
     onAdvance: () => {
       if (next && !mutation.isPending) {
         mutation.mutate(next.to);

@@ -14,6 +14,7 @@ import type {
 export type ServerOrderStatus = OrderStatus;
 
 interface DeliveryRow {
+  driver_id: string;
   status: DeliveryStatus;
   assigned_at: string;
   picked_up_at: string | null;
@@ -54,6 +55,7 @@ function toDelivery(value: DeliveryRow | DeliveryRow[] | null): DeliveryInfo | n
     return null;
   }
   return {
+    driverId: row.driver_id,
     status: row.status,
     assignedAt: row.assigned_at,
     pickedUpAt: row.picked_up_at,

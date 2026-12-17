@@ -45,10 +45,16 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>QuickDrop shares your live location with the customer while you deliver an order, including when the app is in the background, so they can follow the delivery.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string></string>
+	<string>QuickDrop shares your live location with the customer while you deliver an order so they can follow the delivery.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -1,6 +1,7 @@
 {
   "tasks": {
     "seed:users": "deno run --allow-env --allow-net scripts/seed-users.ts",
-    "smoke": "deno run --allow-env --allow-net scripts/smoke.ts"
+    "smoke": "deno run --allow-env --allow-net scripts/smoke.ts",
+    "simulate:route": "deno run --allow-env --allow-net scripts/simulate-route.ts"
   }
 }

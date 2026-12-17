@@ -48,7 +48,8 @@ export function CustomerTabs() {
       <Stack.Screen
         name="TrackOrder"
         component={TrackOrderScreen}
-        options={{ title: 'Track Order', headerBackTitle: 'Order' }}
+        // The map fills the screen and draws its own back button
+        options={{ headerShown: false }}
       />
       <Stack.Screen
         name="Checkout"
