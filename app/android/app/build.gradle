@@ -86,7 +86,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
-        versionName "1.0"
+        versionName "1.0.0"
         // react-native-maps ships generated C++ that calls an API RN 0.89 deprecated; RN builds it with -Werror.
         externalNativeBuild {
             cmake {
@@ -103,15 +103,23 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // Credentials live in ~/.gradle/gradle.properties, never in the repo.
+        if (project.hasProperty('QUICKDROP_STORE_FILE')) {
+            release {
+                storeFile file(QUICKDROP_STORE_FILE)
+                storePassword QUICKDROP_STORE_PASSWORD
+                keyAlias QUICKDROP_KEY_ALIAS
+                keyPassword QUICKDROP_KEY_PASSWORD
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            // Falls back to the debug key when the release properties are absent.
+            signingConfig project.hasProperty('QUICKDROP_STORE_FILE') ? signingConfigs.release : signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
