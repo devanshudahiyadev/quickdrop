@@ -19,6 +19,8 @@ export function OrderDetailScreen({ navigation, route }: Props) {
     navigation.setOptions({
       title: detail.title,
       headerRight: detail.canCancel ? headerCancel(detail.cancel, detail.cancelling) : undefined,
+      // iOS 26 wraps header items in a glass capsule; the Cancel button has its own border, so drop it
+      headerRightBackgroundVisible: false,
     });
   }, [navigation, detail.title, detail.canCancel, detail.cancel, detail.cancelling]);
 
