@@ -7,10 +7,12 @@ import {
   MONTHS,
   NEW_TAG_MS,
   PAST_STATUSES,
+  PUSH_TYPE_NEW_DELIVERY,
   PENDING_HIDE_MS,
   STALE_AFTER_MS,
   THUMB_TONES,
 } from '@/utils/constant';
+import type { PendingLink } from '@/navigation/pendingLink';
 import type { Colors } from '@/theme';
 import type {
   BatteryStatus,
@@ -219,4 +221,17 @@ export function deliveryErrorMessage(code: string): string {
   return code in DELIVERY_ERRORS
     ? DELIVERY_ERRORS[code as keyof typeof DELIVERY_ERRORS]
     : DELIVERY_ERRORS.fallback;
+}
+
+// The delivery a push points at, or null for any other message. Push data comes from outside the app,
+// so only the one known shape is accepted.
+export function deliveryLinkFrom(data: unknown): PendingLink | null {
+  if (typeof data !== 'object' || data === null) {
+    return null;
+  }
+  const { type, deliveryId } = data as Record<string, unknown>;
+  if (type !== PUSH_TYPE_NEW_DELIVERY || typeof deliveryId !== 'string' || deliveryId === '') {
+    return null;
+  }
+  return { type: 'delivery', id: deliveryId };
 }

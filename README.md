@@ -7,6 +7,11 @@ They are git-ignored and must never be committed:
 - iOS: `app/ios/QuickDrop/GoogleService-Info.plist` (already referenced by the Xcode target; if you
   re-create the target, add the file to it)
 
+### Push notifications on Android
+New-delivery pushes reach a driver's phone even when the app is closed. On some Android phones (Xiaomi,
+Oppo, Samsung and others) the battery saver stops a closed app from receiving them. If a push does not
+arrive after the app was killed, open Settings > Apps > QuickDrop > Battery and set it to **Unrestricted**.
+
 ## Test accounts
 
 Four fixed users exist on the cloud project (created by `scripts/seed-users.ts`). Signing in is two steps:

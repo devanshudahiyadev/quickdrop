@@ -1,7 +1,9 @@
 // Deliveries list data: the driver's deliveries split into Active and Done, kept fresh by Realtime
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { Linking } from 'react-native';
 import { getMyDeliveries } from '@/api/deliveries.api';
+import { usePushPermission } from '@/hooks/usePushPermission';
 import { useRealtime } from '@/hooks/useRealtime';
 import { useSession } from '@/hooks/useSession';
 import type { DriverDelivery } from '@/types/models';
@@ -32,6 +34,7 @@ export function useDeliveries({ deliveredNumber }: Options = {}) {
   const [segment, setSegment] = useState<DeliveriesSegment>('active');
   const [dismissed, setDismissed] = useState<string | undefined>();
   const [, setTick] = useState(0);
+  const permission = usePushPermission();
   const query = useQuery({ queryKey: QUERY_KEYS.deliveries, queryFn: getMyDeliveries });
   // INSERT (a new delivery) and UPDATE (a status change) both arrive; RLS limits the rows to this driver
   useRealtime({
@@ -91,6 +94,9 @@ export function useDeliveries({ deliveredNumber }: Options = {}) {
     subtitle: name ? `Online · ${name}` : 'Online',
     justDelivered: deliveredNumber && dismissed !== deliveredNumber ? deliveredNumber : null,
     dismissDelivered: () => setDismissed(deliveredNumber),
+    // Shown only once we know: while the permission is still being read there is nothing to warn about
+    notificationsDenied: permission === 'denied',
+    openSettings: () => Linking.openSettings(),
     retry: query.refetch,
   };
 }

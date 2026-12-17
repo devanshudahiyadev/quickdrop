@@ -10,6 +10,7 @@ import {
 } from 'react';
 import type { ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { unregisterPush } from '@/lib/push';
 import { queryClient } from '@/lib/queryClient';
 import { supabase } from '@/lib/supabase';
 import { useCartStore } from '@/store/cart.store';
@@ -135,10 +136,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return result.status === 'ready';
   }, [userId]);
 
+  const role = access?.profile?.role;
   const signOut = useCallback(async () => {
+    // While still signed in, so the delete is allowed: this phone must stop receiving the driver's pushes
+    if (role === 'driver') {
+      await unregisterPush();
+    }
     // Local scope: signing out here must not end the same account's session on another device
     await supabase.auth.signOut({ scope: 'local' });
-  }, []);
+  }, [role]);
 
   // A session whose check has not answered yet counts as partial: RLS is shut until the server says otherwise
   const status: SessionStatus = !loaded || !booted

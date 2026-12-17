@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement, ReactNode } from 'react';
+import { Linking } from 'react-native';
 import { act } from 'react-test-renderer';
 import { useDeliveries } from '@/features/driver/Deliveries/hooks/useDeliveries';
 import type { DriverDelivery } from '@/types/models';
@@ -7,10 +8,12 @@ import { renderHook } from './support/renderHook';
 
 const mockGetMyDeliveries = jest.fn();
 const mockUseRealtime = jest.fn();
+let mockPermission: 'granted' | 'denied' | 'unknown' = 'granted';
 let mockProfile: { id: string; fullName: string } | null = { id: 'drv-1', fullName: 'Sam Taylor' };
 
 jest.mock('@/api/deliveries.api', () => ({ getMyDeliveries: () => mockGetMyDeliveries() }));
 jest.mock('@/hooks/useRealtime', () => ({ useRealtime: (o: unknown) => mockUseRealtime(o) }));
+jest.mock('@/hooks/usePushPermission', () => ({ usePushPermission: () => mockPermission }));
 jest.mock('@/hooks/useSession', () => ({ useSession: () => ({ profile: mockProfile }) }));
 
 const secondsAgo = (s: number) => new Date(Date.now() - s * 1000).toISOString();
@@ -46,12 +49,16 @@ const wait = (ms: number) =>
 const flush = () => wait(5);
 
 afterEach(async () => {
-  await Promise.all(unmounts.splice(0).map(unmount => unmount()));
+  // One at a time: overlapping act() calls break React's act state for the tests after them
+  for (const unmount of unmounts.splice(0)) {
+    await unmount();
+  }
   clients.splice(0).forEach(client => client.clear());
 });
 beforeEach(() => {
   jest.clearAllMocks();
   mockProfile = { id: 'drv-1', fullName: 'Sam Taylor' };
+  mockPermission = 'granted';
   mockGetMyDeliveries.mockResolvedValue([
     delivery({ id: 'a-old', number: 'QD-1041', assignedAt: secondsAgo(3000) }),
     delivery({ id: 'a-new', number: 'QD-1045', assignedAt: secondsAgo(10) }),
@@ -164,5 +171,27 @@ describe('useDeliveries', () => {
   it('has no banner without a delivered order', async () => {
     const { result } = await render();
     expect(result.current.justDelivered).toBeNull();
+  });
+});
+
+describe('useDeliveries: notifications', () => {
+  it('flags denied notifications, and nothing else', async () => {
+    mockPermission = 'denied';
+    const denied = await render();
+    expect(denied.result.current.notificationsDenied).toBe(true);
+    mockPermission = 'granted';
+    const granted = await render();
+    expect(granted.result.current.notificationsDenied).toBe(false);
+    mockPermission = 'unknown';
+    const unknown = await render();
+    expect(unknown.result.current.notificationsDenied).toBe(false);
+  });
+
+  it('opens the system settings', async () => {
+    const spy = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    const { result } = await render();
+    result.current.openSettings();
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
   });
 });

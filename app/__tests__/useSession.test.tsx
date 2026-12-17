@@ -10,9 +10,11 @@ type AuthListener = (event: string, session: unknown) => void;
 const mockRpc = jest.fn();
 const mockMaybeSingle = jest.fn();
 const mockSignOut = jest.fn();
+const mockUnregisterPush = jest.fn();
 let listener: AuthListener;
 const mockUnsubscribe = jest.fn();
 
+jest.mock('@/lib/push', () => ({ unregisterPush: () => mockUnregisterPush() }));
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     auth: {
@@ -43,6 +45,7 @@ beforeEach(() => {
   useCartStore.getState().clear();
   queryClient.clear();
   mockSignOut.mockResolvedValue({ error: null });
+  mockUnregisterPush.mockResolvedValue(undefined);
 });
 
 describe('useSession', () => {
@@ -182,6 +185,42 @@ describe('useSession', () => {
       await result.current.signOut();
     });
     expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+
+  it("retires a driver's push registration before ending the session", async () => {
+    mockRpc.mockResolvedValue({ data: true, error: null });
+    mockMaybeSingle.mockResolvedValue({
+      data: { id: 'u-1', role: 'driver', full_name: 'Sam T.', address: '' },
+      error: null,
+    });
+    const { result } = await renderHook(() => useSession(), wrapper);
+    await emit('SIGNED_IN', session('otp-token'));
+    const order: string[] = [];
+    mockUnregisterPush.mockImplementation(async () => {
+      order.push('unregister');
+    });
+    mockSignOut.mockImplementation(async () => {
+      order.push('signOut');
+    });
+    await act(async () => {
+      await result.current.signOut();
+    });
+    expect(order).toEqual(['unregister', 'signOut']);
+  });
+
+  it('does not touch push for a customer or a session that is not fully signed in', async () => {
+    mockRpc.mockResolvedValue({ data: true, error: null });
+    mockMaybeSingle.mockResolvedValue({
+      data: { id: 'u-1', role: 'customer', full_name: 'Maya R.', address: '' },
+      error: null,
+    });
+    const { result } = await renderHook(() => useSession(), wrapper);
+    await emit('SIGNED_IN', session('otp-token'));
+    await act(async () => {
+      await result.current.signOut();
+    });
+    expect(mockUnregisterPush).not.toHaveBeenCalled();
+    expect(mockSignOut).toHaveBeenCalled();
   });
 
   it('returns to signedOut when the session ends', async () => {

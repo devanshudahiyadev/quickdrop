@@ -1,4 +1,4 @@
-import { consumePendingLink, setPendingLink } from '@/navigation/pendingLink';
+import { consumePendingLink, setPendingLink, subscribePendingLink } from '@/navigation/pendingLink';
 
 describe('pendingLink', () => {
   beforeEach(() => consumePendingLink());
@@ -24,5 +24,19 @@ describe('pendingLink', () => {
     setPendingLink(link);
     link.id = 'changed';
     expect(consumePendingLink()).toEqual({ type: 'order', id: 'o-3' });
+  });
+});
+
+describe('subscribePendingLink', () => {
+  beforeEach(() => consumePendingLink());
+
+  it('tells listeners when a link is set, until they unsubscribe', () => {
+    const listener = jest.fn();
+    const unsubscribe = subscribePendingLink(listener);
+    setPendingLink({ type: 'delivery', id: 'd-1' });
+    expect(listener).toHaveBeenCalledTimes(1);
+    unsubscribe();
+    setPendingLink({ type: 'delivery', id: 'd-2' });
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });

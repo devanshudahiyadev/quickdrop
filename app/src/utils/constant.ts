@@ -226,3 +226,15 @@ export const DELIVERY_ERRORS = {
 // The small drop-off map on Delivery Detail
 export const DROPOFF_MAP_HEIGHT = 200;
 export const DROPOFF_MAP_DELTA = 0.01;
+
+// Push notifications
+// The channel the server names in every push (android.notification.channel_id). It must exist before the first push.
+export const PUSH_CHANNEL = { id: 'deliveries', name: 'New deliveries' } as const;
+// Name of the white status-bar icon in android/app/src/main/res/drawable
+export const PUSH_SMALL_ICON = 'ic_notification';
+export const PUSH_TYPE_NEW_DELIVERY = 'new_delivery';
+export const PUSH_MESSAGES = {
+  deniedTitle: 'Notifications are off',
+  denied: "You won't hear about new deliveries. Turn them on in Settings.",
+  openSettings: 'Open Settings',
+} as const;

@@ -1,37 +1,22 @@
 // App root
-import { getMessaging, getToken } from '@react-native-firebase/messaging';
 import { useEffect } from 'react';
-import {
-  PermissionsAndroid,
-  Platform,
-  StatusBar,
-  useColorScheme,
-} from 'react-native';
+import { StatusBar, useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StripeProvider } from '@stripe/stripe-react-native';
 import { QueryClientProvider } from '@tanstack/react-query';
 import Config from 'react-native-config';
 import { SessionProvider } from '@/hooks/useSession';
+import { handleInitialPush } from '@/lib/push';
 import { queryClient } from '@/lib/queryClient';
 import { stripePublishableKey } from '@/lib/stripe';
 import { RootNavigator } from '@/navigation/RootNavigator';
-
-// TEMPORARY: prints the FCM token on Android. Remove after the token is confirmed.
-async function logFcmToken() {
-  const permission = await PermissionsAndroid.request(
-    PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
-  );
-  console.log('[fcm] permission', permission);
-  console.log('[fcm] token', await getToken(getMessaging()));
-}
 
 function App() {
   const isDarkMode = useColorScheme() === 'dark';
 
   useEffect(() => {
-    if (Platform.OS === 'android') {
-      logFcmToken().catch(e => console.log('[fcm] failed', String(e)));
-    }
+    // A tap on a push launched the app from a killed state: keep the delivery until the session is ready
+    handleInitialPush();
   }, []);
 
   return (

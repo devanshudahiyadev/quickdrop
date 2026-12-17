@@ -22,6 +22,8 @@ export function DeliveriesScreen({ navigation, route }: Props) {
       activeCount={deliveries.counts.active}
       subtitle={deliveries.subtitle}
       justDelivered={deliveries.justDelivered}
+      notificationsDenied={deliveries.notificationsDenied}
+      onOpenSettings={deliveries.openSettings}
       onChangeSegment={segment => {
         deliveries.dismissDelivered();
         deliveries.setSegment(segment);
