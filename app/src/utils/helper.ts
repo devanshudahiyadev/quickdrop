@@ -83,6 +83,22 @@ export function needsBatteryWarning(status: BatteryStatus): boolean {
   return low || status.isLowPowerMode;
 }
 
+// Links that open turn-by-turn directions to a point in the phone's maps app. `primary` is the app's own
+// scheme; `fallback` is a web link that works when no app handles it (the browser, or Apple Maps on the web).
+export function navigationUrls(
+  platform: 'ios' | 'android',
+  lat: number,
+  lng: number,
+): { primary: string; fallback: string } {
+  const point = `${lat},${lng}`;
+  return platform === 'ios'
+    ? { primary: `maps://?daddr=${point}`, fallback: `https://maps.apple.com/?daddr=${point}` }
+    : {
+        primary: `google.navigation:q=${point}`,
+        fallback: `https://www.google.com/maps/dir/?api=1&destination=${point}`,
+      };
+}
+
 // "+15550100001" -> "+1 •••• •••• 0001" (same shape as the database's masked phone)
 export function maskPhone(phone: string): string {
   const digits = phone.replace(/\D/g, '');

@@ -25,6 +25,8 @@ const BASE: Parameters<typeof DeliveryDetailView>[0] = {
   advancing: false,
   location: null,
   locationBlocked: false,
+  canNavigate: false,
+  onNavigate: jest.fn(),
   onLocationAction: jest.fn(),
   explainerOpen: false,
   onExplainerAnswer: jest.fn(),
@@ -210,6 +212,30 @@ describe('DeliveryDetailView: location sharing', () => {
   it('names Low Power Mode when the level is fine or unknown', async () => {
     const renderer = await render({ battery: { level: -1, isLowPowerMode: true } });
     expect(texts(renderer)).toContain('Low Power Mode is on');
+    await act(async () => renderer.unmount());
+  });
+
+  it('shows Navigate under the map and passes the tap on', async () => {
+    const onNavigate = jest.fn();
+    const renderer = await render({ canNavigate: true, onNavigate });
+    const button = buttonsOf(renderer).find(b => labelOf(b) === 'Navigate');
+    expect(button).toBeDefined();
+    await act(async () => button?.props.onPress());
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+    await act(async () => renderer.unmount());
+  });
+
+  it('hides Navigate when there is nothing to navigate to', async () => {
+    const renderer = await render({ canNavigate: false });
+    expect(buttonsOf(renderer).some(b => labelOf(b) === 'Navigate')).toBe(false);
+    await act(async () => renderer.unmount());
+  });
+
+  it('shows the driver\'s own dot without a locate button', async () => {
+    const renderer = await render();
+    const map = renderer.root.findAll(node => node.props.showsUserLocation !== undefined)[0];
+    expect(map.props.showsUserLocation).toBe(true);
+    expect(map.props.showsMyLocationButton).toBe(false);
     await act(async () => renderer.unmount());
   });
 });

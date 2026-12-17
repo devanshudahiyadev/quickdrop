@@ -1,7 +1,7 @@
 // Delivery Detail data: one delivery, Realtime refresh, and the status change
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { ApiError } from '@/api/errors';
 import { advance, getDelivery } from '@/api/deliveries.api';
 import { useIsTracking } from '@/hooks/useIsTracking';
@@ -11,7 +11,7 @@ import { startSharing } from '@/lib/location';
 import type { SharingResult } from '@/lib/location';
 import type { DeliveryStatus, IconName } from '@/types/models';
 import { DELIVERY_MESSAGES, DELIVERY_NEXT_ACTION, QUERY_KEYS } from '@/utils/constant';
-import { deliveryErrorMessage, itemsLabel, needsBatteryWarning } from '@/utils/helper';
+import { deliveryErrorMessage, itemsLabel, navigationUrls, needsBatteryWarning } from '@/utils/helper';
 
 export type DeliveryDetailStatus = 'loading' | 'error' | 'notFound' | 'ready';
 type Step = 'picked_up' | 'delivered';
@@ -110,6 +110,21 @@ export function useDeliveryDetail({ deliveryId, onDelivered }: Options) {
   const location: 'sharing' | 'off' | null =
     current !== 'picked_up' ? null : tracking ? 'sharing' : startingShare ? null : 'off';
   const locationBlocked = sharingResult === 'denied';
+  // Directions make sense until the order is delivered or cancelled
+  const canNavigate = !!delivery?.dropoff && (current === 'assigned' || current === 'picked_up');
+  // Try the maps app's own link first; when nothing handles it, open the web link. Never throws.
+  const navigate = async () => {
+    if (!delivery?.dropoff) {
+      return;
+    }
+    const platform = Platform.OS === 'ios' ? 'ios' : 'android';
+    const { primary, fallback } = navigationUrls(platform, delivery.dropoff.lat, delivery.dropoff.lng);
+    try {
+      await Linking.openURL(primary);
+    } catch {
+      await Linking.openURL(fallback).catch(() => undefined);
+    }
+  };
 
   // A server error wins; otherwise a cancelled order explains why there is nothing to do
   const alert: { tone: 'danger' | 'warning'; title: string; message: string } | null = error
@@ -139,6 +154,10 @@ export function useDeliveryDetail({ deliveryId, onDelivered }: Options) {
     alert,
     location,
     locationBlocked,
+    canNavigate,
+    onNavigate: () => {
+      navigate();
+    },
     // Blocked in system settings: only Settings can fix it; otherwise ask again
     onLocationAction: () => {
       if (locationBlocked) {

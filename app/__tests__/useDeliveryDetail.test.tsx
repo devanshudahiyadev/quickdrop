@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement, ReactNode } from 'react';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { act } from 'react-test-renderer';
 import { ApiError } from '@/api/errors';
 import { useDeliveryDetail } from '@/features/driver/DeliveryDetail/hooks/useDeliveryDetail';
@@ -454,5 +454,70 @@ describe('useDeliveryDetail: battery check before pickup', () => {
     await act(async () => result.current.onAdvance());
     await flush();
     expect(mockAdvance).toHaveBeenCalledWith('d-1', 'delivered');
+  });
+});
+
+describe('useDeliveryDetail: navigate', () => {
+  let openURL: jest.SpyInstance;
+  beforeEach(() => {
+    openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
+  });
+  afterEach(() => openURL.mockRestore());
+
+  it('is available while assigned or picked up, and not once delivered or cancelled', async () => {
+    const assigned = await render();
+    await flush();
+    expect(assigned.result.current.canNavigate).toBe(true);
+
+    mockGetDelivery.mockResolvedValue({ ...BASE, status: 'picked_up' });
+    const pickedUp = await render();
+    await flush();
+    expect(pickedUp.result.current.canNavigate).toBe(true);
+
+    mockGetDelivery.mockResolvedValue({ ...BASE, status: 'delivered', dropoff: null });
+    const delivered = await render();
+    await flush();
+    expect(delivered.result.current.canNavigate).toBe(false);
+
+    mockGetDelivery.mockResolvedValue({ ...BASE, status: 'cancelled', dropoff: null });
+    const cancelled = await render();
+    await flush();
+    expect(cancelled.result.current.canNavigate).toBe(false);
+  });
+
+  it('opens Google Maps navigation on Android', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const { result } = await render();
+    await flush();
+    await act(async () => result.current.onNavigate());
+    expect(openURL).toHaveBeenCalledTimes(1);
+    expect(openURL).toHaveBeenCalledWith('google.navigation:q=43.65,-79.38');
+  });
+
+  it('opens Apple Maps on iOS', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    const { result } = await render();
+    await flush();
+    await act(async () => result.current.onNavigate());
+    expect(openURL).toHaveBeenCalledWith('maps://?daddr=43.65,-79.38');
+  });
+
+  it('falls back to the web link when the maps app cannot be opened', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    openURL.mockRejectedValueOnce(new Error('no handler'));
+    const { result } = await render();
+    await flush();
+    await act(async () => result.current.onNavigate());
+    expect(openURL).toHaveBeenLastCalledWith(
+      'https://www.google.com/maps/dir/?api=1&destination=43.65,-79.38',
+    );
+  });
+
+  it('does not crash when neither link can be opened', async () => {
+    openURL.mockRejectedValue(new Error('nothing'));
+    const { result } = await render();
+    await flush();
+    await expect(act(async () => result.current.onNavigate())).resolves.not.toThrow();
+    expect(openURL).toHaveBeenCalledTimes(2);
   });
 });
